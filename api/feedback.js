@@ -871,6 +871,29 @@ function reportToFeedback(report) {
   ].join("\n");
 }
 
+// The report is written by OpenAI's newest efficient model. If it turns the request down (an unknown model, a report
+// format it does not accept, or an outage), the previous model writes the report instead, so a student never sees an
+// error because of the switch. After a refusal the newer model is skipped for a while, so nobody waits twice.
+export const REPORT_MODELS = ["gpt-6-luna", "gpt-5.6-luna"];
+const SKIP_AFTER_REFUSAL_MS = 10 * 60 * 1000;
+const skippedUntil = new Map();
+export async function createReportCompletion(openai, request, { models = REPORT_MODELS, now = Date.now } = {}) {
+  let lastError = null;
+  const usable = models.filter((model, i) => i === models.length - 1 || (skippedUntil.get(model) || 0) <= now());
+  for (const model of usable) {
+    try {
+      const completion = await openai.chat.completions.create({ ...request, model });
+      return { completion, model };
+    } catch (error) {
+      lastError = error;
+      if ([400, 403, 404, 422].includes(error?.status)) skippedUntil.set(model, now() + SKIP_AFTER_REFUSAL_MS);
+      console.warn(`[report] ${model} failed (${error?.status || "no status"}): ${String(error?.message || error).slice(0, 160)}`);
+    }
+  }
+  throw lastError || new Error("No report model available");
+}
+export const resetReportModelSkips = () => skippedUntil.clear();
+
 async function generatePerformanceReport({ transcript, promptContext, metrics, hasAudioMetrics, history = [] }) {
   const requiredShape = {
     summary: "string",
@@ -967,8 +990,7 @@ async function generatePerformanceReport({ transcript, promptContext, metrics, h
 
   let lastIssues = ["empty response"];
   for (let attempt = 0; attempt < 2; attempt++) {
-    const completion = await client.chat.completions.create({
-      model: "gpt-5.6-luna",
+    const { completion, model } = await createReportCompletion(client, {
       reasoning_effort: "none",
       response_format: {
         type: "json_schema",
@@ -980,6 +1002,7 @@ async function generatePerformanceReport({ transcript, promptContext, metrics, h
       },
       messages,
     });
+    console.info(`[report] written by ${model}`);
 
     const raw = completion.choices?.[0]?.message?.content?.trim() || "{}";
     let parsed;

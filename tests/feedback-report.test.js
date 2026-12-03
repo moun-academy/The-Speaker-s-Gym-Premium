@@ -335,3 +335,38 @@ test("uses clear score-band labels", () => {
   assert.equal(scoreBand(85), "Strong");
   assert.equal(scoreBand(93), "Exceptional");
 });
+
+test("the report uses gpt-6-luna and falls back to gpt-5.6-luna if the newer model refuses", async () => {
+  const { createReportCompletion, resetReportModelSkips, REPORT_MODELS } = await import("../api/feedback.js");
+  assert.deepEqual(REPORT_MODELS, ["gpt-6-luna", "gpt-5.6-luna"]);
+  const fakeClient = (fail) => {
+    const calls = [];
+    return { calls, chat: { completions: { create: async (req) => {
+      calls.push(req.model);
+      if (fail[req.model]) throw Object.assign(new Error("refused"), { status: fail[req.model] });
+      return { choices: [{ message: { content: "{}" } }] };
+    } } } };
+  };
+  const quiet = console.warn; console.warn = () => {};
+  try {
+    resetReportModelSkips();
+    let client = fakeClient({});
+    assert.equal((await createReportCompletion(client, { messages: [] })).model, "gpt-6-luna");
+    assert.deepEqual(client.calls, ["gpt-6-luna"]);
+
+    client = fakeClient({ "gpt-6-luna": 400 });
+    let now = 1000;
+    assert.equal((await createReportCompletion(client, { messages: [] }, { now: () => now })).model, "gpt-5.6-luna");
+    assert.deepEqual(client.calls, ["gpt-6-luna", "gpt-5.6-luna"], "a refusal falls back to the previous model");
+
+    client = fakeClient({});
+    await createReportCompletion(client, { messages: [] }, { now: () => now + 60000 });
+    assert.deepEqual(client.calls, ["gpt-5.6-luna"], "after a refusal the newer model is skipped for a while");
+    await createReportCompletion(client, { messages: [] }, { now: () => now + 11 * 60000 });
+    assert.equal(client.calls.at(-1), "gpt-6-luna", "and tried again later");
+
+    resetReportModelSkips();
+    client = fakeClient({ "gpt-6-luna": 500, "gpt-5.6-luna": 500 });
+    await assert.rejects(createReportCompletion(client, { messages: [] }), /refused/);
+  } finally { console.warn = quiet; resetReportModelSkips(); }
+});
