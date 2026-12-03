@@ -60,6 +60,10 @@
       position: relative;
     }
 
+    /* the model that wrote the AI report */
+    .report-model { margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(148, 163, 184, 0.14); font-size: 12px; color: #94a3b8; text-align: right; }
+    .report-model b { color: #cbd5e1; font-weight: 700; }
+
     /* Hamburger Menu Button */
     .hamburger-btn {
       position: absolute;
@@ -7572,6 +7576,12 @@
       // Fallback: if nothing parsed, show the raw feedback text so no info is lost
       if (!hasParsed) {
         html += `<div class="feedback-raw">${escapeHtml(feedbackText || 'No feedback generated.')}</div>`;
+      }
+
+      // Which AI model wrote this report, so the coach can see the newer model is in use.
+      if (report?.model) {
+        const names = { 'gpt-6-luna': 'GPT-6 Luna', 'gpt-5.6-luna': 'GPT-5.6 Luna (backup model)' };
+        html += `<div class="report-model" title="${escapeHtml(report.model)}"><span aria-hidden="true">🤖</span> Report written by <b>${escapeHtml(names[report.model] || report.model)}</b></div>`;
       }
 
       aiFeedback.classList.add('rich');

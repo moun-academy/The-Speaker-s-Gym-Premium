@@ -370,3 +370,12 @@ test("the report uses gpt-6-luna and falls back to gpt-5.6-luna if the newer mod
     await assert.rejects(createReportCompletion(client, { messages: [] }), /refused/);
   } finally { console.warn = quiet; resetReportModelSkips(); }
 });
+
+test("the report says which model wrote it, and the app shows it under the report", async () => {
+  const { readFileSync } = await import("node:fs");
+  const api = readFileSync(new URL("../api/feedback.js", import.meta.url), "utf8");
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(api, /normalizeReport\(parsed, history, metrics\)\), model \}/);
+  assert.match(html, /Report written by <b>/);
+  assert.match(html, /'gpt-6-luna': 'GPT-6 Luna'/);
+});

@@ -1016,7 +1016,7 @@ async function generatePerformanceReport({ transcript, promptContext, metrics, h
     if (parsed) {
       lastIssues = validatePerformanceReport(parsed, { hasAudioMetrics });
       if (!lastIssues.length) {
-        return sanitizeGeneratedCopy(normalizeReport(parsed, history, metrics));
+        return { ...sanitizeGeneratedCopy(normalizeReport(parsed, history, metrics)), model };      // which model wrote it, shown under the report
       }
     }
 
