@@ -43,3 +43,15 @@ test('mobile polish: no WEB BETA label, and the tagline uses the display font', 
   assert.match(html, /family=Fraunces/);
   assert.match(html, /font-family: 'Fraunces'/);
 });
+
+test('the vocal warm-up starts with release, has no straw exercise, and ticks off what was done today', () => {
+  const page = html.slice(html.indexOf('id="warmUpPage"'), html.indexOf('<!-- END WARM UP PAGE -->'));
+  assert.doesNotMatch(page, /Straw|SOVT/);
+  assert.match(page, /Rib Breath Count/);
+  assert.ok(page.indexOf('Shake Out & Stand Tall') < page.indexOf('Deep Breathing Widget'), 'release comes before breathing');
+  const numbers = [...page.matchAll(/<span class="exercise-number">(\d+)<\/span>/g)].map(m => Number(m[1]));
+  assert.deepEqual(numbers, [1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+  assert.match(page, /warmup-stat-value">14</);
+  assert.match(html, /window\.markWarmupDone/);
+  assert.doesNotMatch(page, /#1 trick|before every show/);
+});

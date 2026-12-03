@@ -1109,6 +1109,21 @@
     .category-icon.lips { background: rgba(236, 72, 153, 0.15); border: 1px solid rgba(236, 72, 153, 0.25); }
     .category-icon.vocal { background: rgba(168, 85, 247, 0.15); border: 1px solid rgba(168, 85, 247, 0.25); }
     .category-icon.power { background: rgba(249, 115, 22, 0.15); border: 1px solid rgba(249, 115, 22, 0.25); }
+    .category-icon.release { background: rgba(20, 184, 166, 0.15); border: 1px solid rgba(20, 184, 166, 0.3); }
+    /* Today's warm-up: a bar at the top and a tick on every exercise finished today */
+    .warmup-today { margin: 0 0 22px; padding: 16px 18px; border-radius: 18px; background: linear-gradient(160deg, rgba(30, 41, 59, 0.7), rgba(15, 23, 42, 0.85)); border: 1px solid rgba(250, 204, 21, 0.18); }
+    .warmup-today-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+    .warmup-today-top span { font-size: 12px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: #94a3b8; }
+    .warmup-today-top b { font-size: 15px; font-weight: 800; color: #fde68a; font-variant-numeric: tabular-nums; }
+    .warmup-today-bar { height: 8px; border-radius: 99px; background: rgba(8, 13, 26, 0.7); border: 1px solid rgba(148, 163, 184, 0.14); margin: 10px 0; overflow: hidden; }
+    .warmup-today-bar i { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, #2dd4bf, #facc15); box-shadow: 0 0 12px rgba(250, 204, 21, 0.45); transition: width 0.7s cubic-bezier(0.2, 0.7, 0.2, 1); }
+    .warmup-today p { margin: 0; font-size: 13px; color: #94a3b8; line-height: 1.5; }
+    .warmup-today.complete { border-color: rgba(52, 211, 153, 0.45); }
+    .warmup-today.complete p { color: #86efac; }
+    .exercise-card.done .exercise-number { background: linear-gradient(135deg, #34d399, #10b981); border-color: transparent; color: #04130a; font-size: 0; }
+    .exercise-card.done .exercise-number::after { content: '✓'; font-size: 13px; font-weight: 900; }
+    .exercise-card.done .exercise-name { color: #a7f3d0; }
+    .breathing-widget.done .breathing-widget-title::after { content: ' ✓'; color: #34d399; }
     .category-icon.routine { background: rgba(34, 197, 94, 0.15); border: 1px solid rgba(34, 197, 94, 0.25); }
     .category-info { flex: 1; }
     .category-title {
@@ -4718,17 +4733,63 @@
         <span class="warmup-stat-label">Completed</span>
       </div>
       <div class="warmup-stat">
-        <span class="warmup-stat-value">13</span>
+        <span class="warmup-stat-value">14</span>
         <span class="warmup-stat-label">Exercises</span>
       </div>
       <div class="warmup-stat">
-        <span class="warmup-stat-value">20m</span>
-        <span class="warmup-stat-label">Total Time</span>
+        <span class="warmup-stat-value">21m</span>
+        <span class="warmup-stat-label">Full Routine</span>
       </div>
+    </div>
+    <!-- Today's progress (filled in by script) -->
+    <div class="warmup-today" id="warmupToday" aria-live="polite">
+      <div class="warmup-today-top"><span>Today's warm-up</span><b id="warmupTodayCount">0 of 14</b></div>
+      <div class="warmup-today-bar" role="progressbar" aria-label="Exercises done today" aria-valuemin="0" aria-valuemax="14" aria-valuenow="0" id="warmupTodayBarWrap"><i id="warmupTodayBar"></i></div>
+      <p id="warmupTodayHint">Work from step 1 down: release, breathe, loosen, resonate, project. Each exercise gets a ✓ when its timer finishes. Short on time? Do the 5-minute routine at the bottom.</p>
     </div>
     <!-- Quote -->
     <div class="warmup-quote">
       <p id="warmupQuote">"Your voice is your most powerful instrument. Warm it up."</p>
+    </div>
+    <!-- Release & Posture -->
+    <div class="exercise-category">
+      <div class="category-header">
+        <div class="category-icon release">🧘</div>
+        <div class="category-info">
+          <span class="category-title">Release & Posture</span>
+          <span class="category-subtitle">Let go of tension first</span>
+        </div>
+        <span class="category-count">1 exercise</span>
+      </div>
+      <div class="exercise-card" data-exercise>
+        <div class="exercise-card-header">
+          <div class="exercise-card-left">
+            <span class="exercise-number">1</span>
+            <span class="exercise-name">Shake Out & Stand Tall</span>
+          </div>
+          <div class="exercise-card-right">
+            <span class="exercise-duration">1 min</span>
+            <span class="exercise-chevron">▼</span>
+          </div>
+        </div>
+        <div class="exercise-details">
+          <div class="exercise-details-inner">
+            <p class="exercise-instruction">Tension in your neck, shoulders and face tightens your voice. Release it before you use your voice.</p>
+            <ul class="exercise-steps">
+              <li><strong>Shoulders:</strong> roll them slowly back 5 times, then forward 5 times. Lift them to your ears, hold, and drop.</li>
+              <li><strong>Neck:</strong> let your head tilt gently toward one shoulder, breathe, then the other. Never force the stretch.</li>
+              <li><strong>Face:</strong> scrunch your whole face small for 3 seconds, then open it wide (eyes, mouth, eyebrows). Repeat 3 times.</li>
+              <li><strong>Posture:</strong> feet hip-width apart, knees soft, weight even. Imagine a string lifting the top of your head.</li>
+              <li>Let your arms hang loose and take one easy breath. You are ready to breathe for speaking.</li>
+            </ul>
+            <div class="exercise-tip">Speakers hold stress in their shoulders and jaw. A loose body gives you a freer, fuller voice.</div>
+            <div class="warmup-timer-section">
+              <button class="warmup-timer-btn" data-seconds="60">▶ Start Timer (1:00)</button>
+              <div class="warmup-timer-display">0:00</div>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
     <!-- Deep Breathing Widget -->
     <div class="breathing-widget">
@@ -4760,7 +4821,7 @@
       <div class="exercise-card" data-exercise>
         <div class="exercise-card-header">
           <div class="exercise-card-left">
-            <span class="exercise-number">2</span>
+            <span class="exercise-number">3</span>
             <span class="exercise-name">Sustained "S" and "Z"</span>
           </div>
           <div class="exercise-card-right">
@@ -4789,8 +4850,8 @@
       <div class="exercise-card" data-exercise>
         <div class="exercise-card-header">
           <div class="exercise-card-left">
-            <span class="exercise-number">3</span>
-            <span class="exercise-name">Straw Breathing (SOVT)</span>
+            <span class="exercise-number">4</span>
+            <span class="exercise-name">Rib Breath Count</span>
           </div>
           <div class="exercise-card-right">
             <span class="exercise-duration">2 min</span>
@@ -4799,14 +4860,15 @@
         </div>
         <div class="exercise-details">
           <div class="exercise-details-inner">
-            <p class="exercise-instruction">Semi-Occluded Vocal Tract exercise used by professional singers and speakers.</p>
+            <p class="exercise-instruction">Build the breath support that carries a whole sentence, with nothing but your hands.</p>
             <ul class="exercise-steps">
-              <li>Hold a straw (or purse your lips as if blowing through one)</li>
-              <li>Hum a comfortable note while blowing through the straw</li>
-              <li>Slide your pitch up and down like a siren</li>
-              <li>Do this for 30 seconds, rest, repeat 3 times</li>
+              <li>Place your hands on the sides of your lower ribs, thumbs toward your back.</li>
+              <li>Breathe in through your nose for 4 seconds and feel your ribs widen into your hands. Keep your shoulders still.</li>
+              <li>Now count out loud, calmly and clearly: "one, two, three…" at your normal speaking pace.</li>
+              <li>Keep your ribs wide as you count. Stop before you run out of air or start to squeeze.</li>
+              <li>Note your number, rest for one breath, and repeat 3 times. Try to beat your number without rushing.</li>
             </ul>
-            <div class="exercise-tip">This gently warms up your vocal cords without strain. Great for mornings!</div>
+            <div class="exercise-tip">Most people reach 15 to 25. The goal is not to win: it is to finish every sentence with air to spare.</div>
             <div class="warmup-timer-section">
               <button class="warmup-timer-btn" data-seconds="120">▶ Start Timer (2:00)</button>
               <div class="warmup-timer-display">0:00</div>
@@ -4828,7 +4890,7 @@
       <div class="exercise-card" data-exercise>
         <div class="exercise-card-header">
           <div class="exercise-card-left">
-            <span class="exercise-number">4</span>
+            <span class="exercise-number">5</span>
             <span class="exercise-name">Lip Trills (Motorboat)</span>
           </div>
           <div class="exercise-card-right">
@@ -4856,7 +4918,7 @@
       <div class="exercise-card" data-exercise id="twisterCard">
         <div class="exercise-card-header">
           <div class="exercise-card-left">
-            <span class="exercise-number">5</span>
+            <span class="exercise-number">6</span>
             <span class="exercise-name">Top 10 Tongue Twisters</span>
           </div>
           <div class="exercise-card-right">
@@ -4899,7 +4961,7 @@
       <div class="exercise-card" data-exercise>
         <div class="exercise-card-header">
           <div class="exercise-card-left">
-            <span class="exercise-number">6</span>
+            <span class="exercise-number">7</span>
             <span class="exercise-name">Jaw Release</span>
           </div>
           <div class="exercise-card-right">
@@ -4939,7 +5001,7 @@
       <div class="exercise-card" data-exercise>
         <div class="exercise-card-header">
           <div class="exercise-card-left">
-            <span class="exercise-number">7</span>
+            <span class="exercise-number">8</span>
             <span class="exercise-name">Humming Scales</span>
           </div>
           <div class="exercise-card-right">
@@ -4968,7 +5030,7 @@
       <div class="exercise-card" data-exercise>
         <div class="exercise-card-header">
           <div class="exercise-card-left">
-            <span class="exercise-number">8</span>
+            <span class="exercise-number">9</span>
             <span class="exercise-name">Siren Exercise</span>
           </div>
           <div class="exercise-card-right">
@@ -4997,7 +5059,7 @@
       <div class="exercise-card" data-exercise>
         <div class="exercise-card-header">
           <div class="exercise-card-left">
-            <span class="exercise-number">9</span>
+            <span class="exercise-number">10</span>
             <span class="exercise-name">Mah-May-Mee-Mo-Moo</span>
           </div>
           <div class="exercise-card-right">
@@ -5015,7 +5077,7 @@
               <li>Exaggerate your mouth movements</li>
               <li>Keep the sound forward. Feel it in your mask (nose and cheeks area).</li>
             </ul>
-            <div class="exercise-tip">This is what professional actors do backstage before every show.</div>
+            <div class="exercise-tip">A classic theatre warm-up for clear vowels and a forward, ringing tone.</div>
             <div class="warmup-timer-section">
               <button class="warmup-timer-btn" data-seconds="60">▶ Start Timer (1:00)</button>
               <div class="warmup-timer-display">0:00</div>
@@ -5037,7 +5099,7 @@
       <div class="exercise-card" data-exercise>
         <div class="exercise-card-header">
           <div class="exercise-card-left">
-            <span class="exercise-number">10</span>
+            <span class="exercise-number">11</span>
             <span class="exercise-name">Ha-Ha-Ha Breath Punches</span>
           </div>
           <div class="exercise-card-right">
@@ -5066,7 +5128,7 @@
       <div class="exercise-card" data-exercise>
         <div class="exercise-card-header">
           <div class="exercise-card-left">
-            <span class="exercise-number">11</span>
+            <span class="exercise-number">12</span>
             <span class="exercise-name">Volume Ladder</span>
           </div>
           <div class="exercise-card-right">
@@ -5097,7 +5159,7 @@
       <div class="exercise-card" data-exercise>
         <div class="exercise-card-header">
           <div class="exercise-card-left">
-            <span class="exercise-number">12</span>
+            <span class="exercise-number">13</span>
             <span class="exercise-name">Cork Exercise</span>
           </div>
           <div class="exercise-card-right">
@@ -5109,12 +5171,12 @@
           <div class="exercise-details-inner">
             <p class="exercise-instruction">Force your mouth muscles to overarticulate for maximum clarity.</p>
             <ul class="exercise-steps">
-              <li>Place a cork or pen horizontally between your front teeth</li>
+              <li>Place a clean cork or pen horizontally between your front teeth. Hold it lightly, never bite down hard.</li>
               <li>Read any paragraph aloud, trying to be as clear as possible</li>
               <li>Speak for 1 minute with the cork in</li>
               <li>Remove it and read the same paragraph. Notice how much clearer you sound!</li>
             </ul>
-            <div class="exercise-tip">This is the #1 trick used by news anchors before going on air.</div>
+            <div class="exercise-tip">A long-standing actor and broadcaster trick: working against the cork makes your tongue and lips do the work, so your words come out sharper.</div>
             <div class="warmup-timer-section">
               <button class="warmup-timer-btn" data-seconds="120">▶ Start Timer (2:00)</button>
               <div class="warmup-timer-display">0:00</div>
@@ -5136,7 +5198,7 @@
       <div class="exercise-card routine-card" data-exercise>
         <div class="exercise-card-header">
           <div class="exercise-card-left">
-            <span class="exercise-number">13</span>
+            <span class="exercise-number">14</span>
             <span class="exercise-name">5-Minute Complete Warm Up</span>
           </div>
           <div class="exercise-card-right">
@@ -5146,15 +5208,15 @@
         </div>
         <div class="exercise-details">
           <div class="exercise-details-inner">
-            <p class="exercise-instruction">The ultimate pre-speech routine. Do this before any presentation!</p>
+            <p class="exercise-instruction">Short on time? This is the whole warm-up in five minutes, in the order voice coaches use: release, breathe, loosen, resonate, articulate, project.</p>
             <ul class="exercise-steps">
-              <li><strong>Minute 1:</strong> Diaphragmatic breathing with 6 deep belly breaths</li>
-              <li><strong>Minute 2:</strong> Lip trills sliding from low to high, 5 times</li>
-              <li><strong>Minute 3:</strong> Humming scales up and down your range</li>
-              <li><strong>Minute 4:</strong> Tongue twisters: "Red leather, yellow leather" x5, "Unique New York" x5</li>
-              <li><strong>Minute 5:</strong> Volume ladder from whisper to full projection and back</li>
+              <li><strong>Minute 1:</strong> Shoulder rolls and a gentle neck release, then 4 slow breaths with your ribs widening.</li>
+              <li><strong>Minute 2:</strong> Lip trills sliding from low to high and back, 5 times.</li>
+              <li><strong>Minute 3:</strong> Hum up and down your range, then 3 easy sirens on "ooo".</li>
+              <li><strong>Minute 4:</strong> Tongue twisters 1 to 3 from the Top 10 card: slowly, then at speaking speed.</li>
+              <li><strong>Minute 5:</strong> Volume ladder: one sentence from a whisper to full projection and back.</li>
             </ul>
-            <div class="exercise-tip">Do this routine 10 minutes before your next talk and feel the difference!</div>
+            <div class="exercise-tip">Do it in the 30 minutes before you speak, so your voice is still warm when you start.</div>
             <div class="warmup-timer-section">
               <button class="warmup-timer-btn" data-seconds="300">▶ Start Timer (5:00)</button>
               <div class="warmup-timer-display">0:00</div>
@@ -12852,6 +12914,7 @@
             warmupCompletedCount++;
             localStorage.setItem('warmupCompleted', warmupCompletedCount);
             updateWarmupStats();
+            window.markWarmupDone?.(btn.closest('.exercise-card'));
             showAchievement('✅ Exercise complete!');
           }
         }, 1000);
@@ -12947,6 +13010,7 @@
         warmupCompletedCount++;
         localStorage.setItem('warmupCompleted', warmupCompletedCount);
         updateWarmupStats();
+        window.markWarmupDone?.(document.querySelector('#warmUpPage .breathing-widget'));
         showAchievement('✅ Breathing exercise complete!');
       }
     }
@@ -13210,6 +13274,36 @@
         try { await navigator.clipboard.writeText(link); say('🔗 Link copied: ' + link + ' Send it to your students so they can open it and install it.'); }
         catch { say('Share this link with your students: ' + link); }
       });
+    })();
+  </script>
+  <script>
+    // Warm Up: what has been done today. Each exercise is ticked when its timer finishes; the list starts fresh each day.
+    (function () {
+      const page = document.getElementById('warmUpPage'); if (!page) return;
+      const KEY = 'warmupDoneToday';
+      const today = () => new Date().toDateString();
+      const items = () => [page.querySelector('.breathing-widget'), ...page.querySelectorAll('.exercise-card[data-exercise]')].filter(Boolean);
+      const keyOf = el => el.classList.contains('breathing-widget') ? 'deep-breathing' : (el.querySelector('.exercise-name')?.textContent || '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+      function read() { try { const saved = JSON.parse(localStorage.getItem(KEY) || 'null'); return saved && saved.day === today() && Array.isArray(saved.done) ? saved.done : []; } catch { return []; } }
+      function paint() {
+        const done = new Set(read()), all = items();
+        all.forEach(el => el.classList.toggle('done', done.has(keyOf(el))));
+        const count = all.filter(el => done.has(keyOf(el))).length;
+        document.getElementById('warmupTodayCount').textContent = count + ' of ' + all.length;
+        document.getElementById('warmupTodayBar').style.width = (all.length ? count / all.length * 100 : 0) + '%';
+        document.getElementById('warmupTodayBarWrap').setAttribute('aria-valuenow', String(count));
+        const box = document.getElementById('warmupToday'), hint = document.getElementById('warmupTodayHint');
+        box.classList.toggle('complete', count === all.length);
+        if (count === all.length) hint.textContent = 'Full warm-up done. Your voice is ready: go and speak!';
+        else if (count >= 5) hint.textContent = 'Great start. Your voice is warming up: keep going, or jump to the projection exercises before you speak.';
+      }
+      window.markWarmupDone = el => {
+        if (!el) return;
+        const done = new Set(read()); done.add(keyOf(el));
+        try { localStorage.setItem(KEY, JSON.stringify({ day: today(), done: [...done] })); } catch { /* private mode */ }
+        paint();
+      };
+      paint();
     })();
   </script>
 </body>
