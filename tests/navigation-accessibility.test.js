@@ -34,11 +34,11 @@ test('shows the latest web update date and refreshes the web cache', () => {
   const serviceWorker = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
 
   assert.match(html, /const APP_VERSION = '33'/);
-  assert.match(html, /const LAST_UPDATED = 'October 23, 2026'/);
+  assert.match(html, /const LAST_UPDATED = '[A-Z][a-z]+ \d{1,2}, \d{4}'/, 'a real date, set by npm run stamp');
   assert.match(html, /settingsLastUpdated\.textContent = LAST_UPDATED/);
   assert.match(gradle, /versionCode 33/);
   assert.match(gradle, /versionName "33"/);
-  assert.match(serviceWorker, /speakers-gym-v51-menu-order/);
+  assert.match(serviceWorker, /speakers-gym-v52-date/);
 });
 
 test('the Warm Up page has the Top 10 tongue twisters with instructions', () => {

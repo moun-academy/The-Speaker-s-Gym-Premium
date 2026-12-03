@@ -55,3 +55,10 @@ test('the vocal warm-up starts with release, has no straw exercise, and ticks of
   assert.match(html, /window\.markWarmupDone/);
   assert.doesNotMatch(page, /#1 trick|before every show/);
 });
+
+test('the app shows a real "last updated" date', () => {
+  const match = html.match(/const LAST_UPDATED = '([^']+)';/);
+  assert.ok(match, 'LAST_UPDATED is set');
+  assert.ok(!Number.isNaN(Date.parse(match[1])), `"${match[1]}" is a date`);
+  assert.ok(Date.parse(match[1]) <= Date.now() + 86400000, 'not in the future');
+});
