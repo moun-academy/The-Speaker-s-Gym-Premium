@@ -3068,189 +3068,6 @@
     }
     .feedback-raw { white-space: pre-wrap; line-height: 1.6; }
 
-    /* Speech Chat */
-    .speech-chat {
-      margin-top: 14px;
-    }
-
-    .speech-chat-toggle {
-      width: 100%;
-      padding: 10px 0;
-      border-radius: 0;
-      border: none;
-      background: none;
-      color: #e5e7eb;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      transition: all 0.2s ease;
-    }
-
-    .speech-chat-toggle:hover {
-      opacity: 0.85;
-    }
-
-    .speech-chat-toggle .chat-icon {
-      font-size: 18px;
-      flex-shrink: 0;
-    }
-
-    .speech-chat-toggle .chat-label {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 1px;
-    }
-
-    .speech-chat-toggle .chat-label-title {
-      color: #facc15;
-      font-size: 14px;
-      font-weight: 600;
-    }
-
-    .speech-chat-toggle .chat-label-sub {
-      color: #6b7280;
-      font-size: 11px;
-      font-weight: 400;
-    }
-
-    .speech-chat-toggle .chat-arrow {
-      margin-left: auto;
-      font-size: 12px;
-      color: #6b7280;
-      transition: transform 0.25s ease;
-    }
-
-    .speech-chat-toggle.active .chat-arrow {
-      transform: rotate(180deg);
-    }
-
-    .speech-chat-messages {
-      max-height: 400px;
-      overflow-y: auto;
-      margin: 12px 0;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      scroll-behavior: smooth;
-    }
-
-    .speech-chat-messages::-webkit-scrollbar { width: 4px; }
-    .speech-chat-messages::-webkit-scrollbar-track { background: transparent; }
-    .speech-chat-messages::-webkit-scrollbar-thumb { background: rgba(250, 204, 21, 0.2); border-radius: 4px; }
-
-    .chat-msg {
-      padding: 10px 14px;
-      border-radius: 12px;
-      font-size: 14px;
-      line-height: 1.5;
-      max-width: 88%;
-      white-space: pre-wrap;
-      word-wrap: break-word;
-      animation: fadeIn 0.2s ease;
-    }
-
-    .chat-msg.user {
-      background: rgba(250, 204, 21, 0.12);
-      border: 1px solid rgba(250, 204, 21, 0.2);
-      color: #fde68a;
-      align-self: flex-end;
-      border-bottom-right-radius: 4px;
-    }
-
-    .chat-msg.assistant {
-      background: rgba(30, 41, 59, 0.6);
-      border: 1px solid rgba(148, 163, 184, 0.12);
-      color: #e2e8f0;
-      align-self: flex-start;
-      border-bottom-left-radius: 4px;
-      white-space: normal;
-    }
-
-    .chat-msg.typing {
-      color: #9ca3af;
-      font-style: italic;
-    }
-
-    .speech-chat-input-row {
-      display: flex;
-      gap: 8px;
-    }
-
-    .speech-chat-input-row input {
-      flex: 1;
-      padding: 11px 14px;
-      border-radius: 12px;
-      border: 1px solid rgba(148, 163, 184, 0.2);
-      background: rgba(15, 23, 42, 0.6);
-      color: #e5e7eb;
-      font-size: 14px;
-      font-family: inherit;
-      outline: none;
-      transition: border-color 0.2s;
-    }
-
-    .speech-chat-input-row input:focus {
-      border-color: rgba(250, 204, 21, 0.4);
-    }
-
-    .speech-chat-input-row input::placeholder {
-      color: #6b7280;
-    }
-
-    .speech-chat-send {
-      padding: 11px 18px;
-      border-radius: 12px;
-      border: 1px solid rgba(250, 204, 21, 0.2);
-      background: rgba(30, 41, 59, 0.6);
-      color: #e5e7eb;
-      font-weight: 600;
-      font-size: 14px;
-      cursor: pointer;
-      transition: all 0.2s;
-      white-space: nowrap;
-      letter-spacing: 0.3px;
-    }
-
-    .speech-chat-send:hover {
-      background: rgba(30, 41, 59, 0.9);
-      border-color: rgba(250, 204, 21, 0.35);
-    }
-
-    .speech-chat-send:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-      transform: none;
-      box-shadow: none;
-    }
-
-    .chat-suggestions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-bottom: 10px;
-    }
-
-    .chat-suggestion-pill {
-      padding: 6px 12px;
-      border-radius: 20px;
-      border: 1px solid rgba(148, 163, 184, 0.2);
-      background: rgba(30, 41, 59, 0.4);
-      color: #94a3b8;
-      font-size: 12px;
-      cursor: pointer;
-      transition: all 0.2s;
-    }
-
-    .chat-suggestion-pill:hover {
-      background: rgba(30, 41, 59, 0.7);
-      border-color: rgba(250, 204, 21, 0.25);
-      color: #facc15;
-    }
-
     /* Notification Settings */
     .notification-settings {
       background: rgba(30, 41, 59, 0.6);
@@ -4542,31 +4359,6 @@
         <button type="button" id="retryPracticeBtn">Try this question again</button>
       </div>
 
-      <!-- Speech Feedback Chat -->
-      <div class="speech-chat" id="speechChat">
-        <button class="speech-chat-toggle" id="speechChatToggle">
-          <span class="chat-icon">💬</span>
-          <span class="chat-label">
-            <span class="chat-label-title">Ask AI about your speech</span>
-            <span class="chat-label-sub" id="chatLabelSub">Complete a speech to start chatting</span>
-          </span>
-          <span class="chat-arrow">▼</span>
-        </button>
-        <div id="speechChatBody" style="display: none;">
-          <div class="chat-suggestions" id="chatSuggestions">
-            <button class="chat-suggestion-pill" data-q="How could I have structured this speech better?">Structure tips</button>
-            <button class="chat-suggestion-pill" data-q="What was the strongest part of my speech and why?">Best moment</button>
-            <button class="chat-suggestion-pill" data-q="How can I reduce my filler words?">Filler words</button>
-            <button class="chat-suggestion-pill" data-q="Can you suggest a better opening for this speech?">Better opening</button>
-            <button class="chat-suggestion-pill" data-q="How was my pacing and what should I change?">Pacing advice</button>
-          </div>
-          <div class="speech-chat-messages" id="speechChatMessages"></div>
-          <div class="speech-chat-input-row">
-            <input type="text" id="speechChatInput" placeholder="Ask anything about your speech..." autocomplete="off">
-            <button class="speech-chat-send" id="speechChatSend">Send</button>
-          </div>
-        </div>
-      </div>
     </div>
 
     <!-- App Version -->
@@ -5867,7 +5659,27 @@
       "If you could witness any event in history in person, what would you choose?",
       "What if you could eliminate one human fear permanently, which one would it be?",
       "If you could live inside your favorite movie for one month, which one would it be?",
-      "What if everything you did today counted double toward your future, what would you focus on?"
+      "What if everything you did today counted double toward your future, what would you focus on?",
+      "If you could switch careers for one year, what job would you try?",
+      "What if schools taught only one subject, which should it be?",
+      "If you could add one hour to every day, how would you use it?",
+      "What if you could hear what people really think of you, would you listen?",
+      "If you could design your perfect city, what would it have?",
+      "What if phones disappeared tomorrow, what would change first?",
+      "If you could master one skill overnight, which one would change your life most?",
+      "What if you had to give a speech to the whole world tomorrow, what would you talk about?",
+      "If you could keep one invention and lose all the others, which would you keep?",
+      "What if you could live one day as your favorite animal?",
+      "If you could start a business with no risk, what would it sell?",
+      "What if everyone had to retire at 40, how would you spend the rest of your life?",
+      "If you could send one message to every person on Earth, what would it say?",
+      "What if you could choose your own dreams every night?",
+      "If you could visit any moment in history as an invisible guest, which would you pick?",
+      "What if kindness were a school subject with exams?",
+      "If you could rename yourself, what name would you choose and why?",
+      "What if you could freeze one age forever, which age would it be?",
+      "If you had to teach a class tomorrow, what would you teach?",
+      "What if every city had a free daily public speaking club, would you join?"
     ];
 
     // Questions — Would You Rather
@@ -5899,7 +5711,27 @@
       "Would you rather redo one awkward moment or replay one perfect moment?",
       "Would you rather have unlimited free time or unlimited money?",
       "Would you rather be able to teleport anywhere or pause time for 10 minutes a day?",
-      "Would you rather be loved by everyone or deeply respected by a few?"
+      "Would you rather be loved by everyone or deeply respected by a few?",
+      "Would you rather give a speech to 1,000 strangers or to 10 close friends?",
+      "Would you rather never be able to use your phone again or never watch TV again?",
+      "Would you rather be an amazing cook or an amazing singer?",
+      "Would you rather work from a beach or from a mountain cabin?",
+      "Would you rather have more time or more money?",
+      "Would you rather be really good at one thing or pretty good at everything?",
+      "Would you rather explore the deep ocean or outer space?",
+      "Would you rather always win arguments or always make people laugh?",
+      "Would you rather wake up at 5 a.m. every day or go to bed at 2 a.m. every day?",
+      "Would you rather have a personal chef or a personal driver?",
+      "Would you rather speak in front of a camera or in front of a live audience?",
+      "Would you rather live without social media or without streaming services?",
+      "Would you rather be a famous athlete or a famous scientist?",
+      "Would you rather have a photographic memory or the ability to learn any language in a day?",
+      "Would you rather spend a year traveling or a year learning anything you want?",
+      "Would you rather always tell the truth or never be lied to?",
+      "Would you rather lead a big team or work alone on a big idea?",
+      "Would you rather live in a world with no music or no movies?",
+      "Would you rather be remembered for your kindness or for your achievements?",
+      "Would you rather start every morning with a run or with a book?"
     ];
 
     // Questions — Personal Opinions (easy, everyday prompts)
@@ -5933,7 +5765,27 @@
       "Is a short trip better than a long vacation for you?",
       "What makes a weekend memorable for you?",
       "Should work and personal life stay separate?",
-      "What ordinary thing do you appreciate more now than before?"
+      "What ordinary thing do you appreciate more now than before?",
+      "Is it better to be early or exactly on time?",
+      "What is the best advice you have ever received?",
+      "Do you prefer working in a team or working alone?",
+      "What makes a good friend in your opinion?",
+      "Is social media more helpful or more harmful in your life?",
+      "What skill do you wish you had learned earlier?",
+      "Do you prefer reading books or listening to podcasts?",
+      "What makes a teacher or coach truly great?",
+      "Is it better to save money or to spend it on experiences?",
+      "What is something you changed your mind about recently?",
+      "Do you prefer city life or country life, and why?",
+      "What makes you feel confident before an important moment?",
+      "Is failure a good teacher, or is it overrated?",
+      "Which habit would you like to build this year?",
+      "Do you prefer a few close friends or a large circle of friends?",
+      "What is the most useful thing you learned outside school?",
+      "Is it better to follow your passion or follow the opportunity?",
+      "What does success mean to you right now?",
+      "Do you prefer to plan your future in detail or keep it open?",
+      "What makes a speech or presentation memorable for you?"
     ];
 
     // Combined categories object
@@ -6845,7 +6697,6 @@
 
     function nextConversationQuestion() {
       reset();
-      hideSpeechChat();
       prepAnswers = emptyPrepAnswers();
       prepExample = null;
       prepExamplePrompt = '';
@@ -6998,7 +6849,6 @@
       }
 
       reset();
-      hideSpeechChat();
       prepAnswers = emptyPrepAnswers();
       prepExample = null;
       prepExamplePrompt = '';
@@ -7841,8 +7691,6 @@
         setAiStatus('AI analysis complete! Scroll down to read your feedback.');
         console.log('[SUCCESS] AI analysis complete');
 
-        // Show chat panel for follow-up questions
-        showSpeechChat(transcript, feedbackText, metrics);
         clearFailedAnalysisRetry(speechSessionId);
 
       } catch (err) {
@@ -7899,8 +7747,6 @@
         updateAnalysisCopyActions(true);
         setAiStatus('Feedback ready!');
 
-        // Show chat panel for follow-up questions
-        showSpeechChat(trimmed, feedbackText, feedbackData.metrics || null);
       } catch (err) {
         console.error(err);
         updateAnalysisCopyActions(false);
@@ -7908,189 +7754,6 @@
       } finally {
         isRequestingFeedback = false;
       }
-    }
-
-    // ===== SPEECH FEEDBACK CHAT =====
-    const speechChat = document.getElementById('speechChat');
-    const speechChatToggle = document.getElementById('speechChatToggle');
-    const speechChatBody = document.getElementById('speechChatBody');
-    const speechChatMessages = document.getElementById('speechChatMessages');
-    const speechChatInput = document.getElementById('speechChatInput');
-    const speechChatSend = document.getElementById('speechChatSend');
-    const chatSuggestions = document.getElementById('chatSuggestions');
-
-    let chatHistory = [];
-    let chatTranscript = '';
-    let chatFeedback = '';
-    let chatMetrics = null;
-    let isChatSending = false;
-    let chatOpen = false;
-
-    const chatLabelSub = document.getElementById('chatLabelSub');
-    let chatReady = false;
-
-    // Show chat panel after AI feedback is received
-    function showSpeechChat(transcript, feedback, metrics) {
-      chatTranscript = transcript || '';
-      chatFeedback = feedback || '';
-      chatMetrics = metrics || null;
-      chatHistory = [];
-      chatReady = true;
-      speechChatMessages.innerHTML = '';
-      speechChatBody.style.display = 'none';
-      chatOpen = false;
-      speechChatToggle.classList.remove('active');
-      chatLabelSub.textContent = 'Ask follow-up questions about your speech';
-      chatSuggestions.style.display = 'flex';
-    }
-
-    function hideSpeechChat() {
-      speechChatBody.style.display = 'none';
-      chatOpen = false;
-      chatReady = false;
-      chatHistory = [];
-      speechChatMessages.innerHTML = '';
-      speechChatToggle.classList.remove('active');
-      chatLabelSub.textContent = 'Complete a speech to start chatting';
-    }
-
-    speechChatToggle.addEventListener('click', () => {
-      if (!chatReady) {
-        // Show inline message if no speech done yet
-        speechChatBody.style.display = 'block';
-        chatOpen = true;
-        speechChatToggle.classList.add('active');
-        speechChatMessages.innerHTML = '';
-        appendChatMessage('assistant', 'Record a speech and get your AI feedback first. Then come back here to ask me anything about it!');
-        speechChatInput.disabled = true;
-        speechChatSend.disabled = true;
-        return;
-      }
-      chatOpen = !chatOpen;
-      speechChatBody.style.display = chatOpen ? 'block' : 'none';
-      speechChatToggle.classList.toggle('active', chatOpen);
-      if (chatOpen) {
-        speechChatInput.disabled = false;
-        speechChatSend.disabled = false;
-        if (chatHistory.length === 0) speechChatInput.focus();
-      }
-    });
-
-    // Suggestion pills
-    chatSuggestions.addEventListener('click', (e) => {
-      const pill = e.target.closest('.chat-suggestion-pill');
-      if (pill) {
-        const q = pill.dataset.q;
-        speechChatInput.value = q;
-        sendChatMessage();
-      }
-    });
-
-    speechChatSend.addEventListener('click', sendChatMessage);
-    speechChatInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && !e.shiftKey) {
-        e.preventDefault();
-        sendChatMessage();
-      }
-    });
-
-    async function sendChatMessage() {
-      const message = speechChatInput.value.trim();
-      if (!message || isChatSending) return;
-
-      if (!chatTranscript) {
-        appendChatMessage('assistant', 'Please complete a speech with AI analysis first so I can answer questions about it.');
-        return;
-      }
-
-      // Hide suggestions after first message
-      chatSuggestions.style.display = 'none';
-
-      // Add user message to UI
-      appendChatMessage('user', message);
-      speechChatInput.value = '';
-      speechChatInput.focus();
-
-      // Show typing indicator
-      const typingEl = appendChatMessage('assistant', 'Thinking...', true);
-
-      isChatSending = true;
-      speechChatSend.disabled = true;
-
-      try {
-        const res = await fetch(API_BASE + '/api/chat', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            message,
-            transcript: chatTranscript,
-            feedback: chatFeedback,
-            metrics: chatMetrics,
-            history: chatHistory,
-          }),
-        });
-
-        if (!res.ok) {
-          const errData = await res.json().catch(() => ({}));
-          throw new Error(errData.error || 'Failed to get response');
-        }
-
-        const data = await res.json();
-        const reply = data.reply || 'Sorry, I couldn\'t generate a response.';
-
-        // Remove typing indicator and add real response
-        typingEl.remove();
-        appendChatMessage('assistant', reply);
-
-        // Update history
-        chatHistory.push({ role: 'user', content: message });
-        chatHistory.push({ role: 'assistant', content: reply });
-
-      } catch (err) {
-        typingEl.remove();
-        appendChatMessage('assistant', 'Sorry, something went wrong. Please try again.');
-        console.error('Chat error:', err);
-      } finally {
-        isChatSending = false;
-        speechChatSend.disabled = false;
-      }
-    }
-
-    function appendChatMessage(role, text, isTyping) {
-      const el = document.createElement('div');
-      el.className = `chat-msg ${role}${isTyping ? ' typing' : ''}`;
-      if (role === 'assistant' && !isTyping) {
-        el.innerHTML = renderMarkdown(text);
-      } else {
-        el.textContent = text;
-      }
-      speechChatMessages.appendChild(el);
-      speechChatMessages.scrollTop = speechChatMessages.scrollHeight;
-      return el;
-    }
-
-    function renderMarkdown(text) {
-      let html = text
-        // Escape HTML
-        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-        // Headers
-        .replace(/^### (.+)$/gm, '<strong style="font-size:14px;color:#facc15;display:block;margin:10px 0 4px;">$1</strong>')
-        .replace(/^## (.+)$/gm, '<strong style="font-size:15px;color:#facc15;display:block;margin:12px 0 4px;">$1</strong>')
-        .replace(/^# (.+)$/gm, '<strong style="font-size:16px;color:#facc15;display:block;margin:12px 0 6px;">$1</strong>')
-        // Bold
-        .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-        // Italic
-        .replace(/\*(.+?)\*/g, '<em>$1</em>')
-        // Inline code
-        .replace(/`([^`]+)`/g, '<code style="background:rgba(250,204,21,0.1);padding:1px 5px;border-radius:4px;font-size:13px;">$1</code>')
-        // Numbered lists
-        .replace(/^\d+\.\s(.+)$/gm, '<div style="padding-left:16px;margin:2px 0;">&#8226; $1</div>')
-        // Bullet lists (- or *)
-        .replace(/^[-*]\s(.+)$/gm, '<div style="padding-left:16px;margin:2px 0;">&#8226; $1</div>')
-        // Line breaks
-        .replace(/\n\n/g, '<br><br>')
-        .replace(/\n/g, '<br>');
-      return html;
     }
 
     function updateTimerDisplay() {

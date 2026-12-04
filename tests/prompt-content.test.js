@@ -10,11 +10,11 @@ function extractArray(name) {
   return [...match[1].matchAll(/^\s+"([^"]+)",?$/gm)].map(([, value]) => value);
 }
 
-test('offers exactly 30 easy personal-opinion questions', () => {
+test('offers 50 easy personal-opinion questions', () => {
   const questions = extractArray('personalOpinionQuestions');
 
-  assert.equal(questions.length, 30);
-  assert.equal(new Set(questions).size, 30);
+  assert.equal(questions.length, 50);
+  assert.equal(new Set(questions).size, 50);
   assert.ok(questions.every(question => question.endsWith('?')));
   assert.match(html, /'Personal Opinions': personalOpinionQuestions/);
 });

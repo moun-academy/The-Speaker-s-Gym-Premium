@@ -17,7 +17,7 @@ test('offers a mobile-friendly retry only after the current analysis fails', () 
   assert.match(html, /\.analysis-retry-btn \{[^}]*min-height: 44px/);
   assert.match(html, /offerFailedAnalysisRetry\(\{ audioBlob, duration, acousticMetrics, speechSessionId, promptContext \}\)/);
   assert.match(html, /AI feedback could not be generated\. Your recording is ready to retry\./);
-  assert.match(html, /showSpeechChat\(transcript, feedbackText, metrics\);\s+clearFailedAnalysisRetry\(speechSessionId\)/);
+  assert.match(html, /renderFeedbackScorecard\(\{ feedbackText, metrics, report \}\);[\s\S]{0,600}clearFailedAnalysisRetry\(speechSessionId\)/);
   assert.match(html, /currentFeedbackText = '';\s+clearFailedAnalysisRetry\(\)/);
 });
 

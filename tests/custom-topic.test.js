@@ -62,3 +62,11 @@ test('the app shows a real "last updated" date', () => {
   assert.ok(!Number.isNaN(Date.parse(match[1])), `"${match[1]}" is a date`);
   assert.ok(Date.parse(match[1]) <= Date.now() + 86400000, 'not in the future');
 });
+
+test('Ask AI about your speech is gone, and each question section has 20 more questions', () => {
+  assert.doesNotMatch(html, /Ask AI about your speech|speechChat|\/api\/chat/);
+  const count = name => { const start = html.indexOf(`const ${name} = [`); return (html.slice(start, html.indexOf('];', start)).match(/^\s+"/gm) || []).length; };
+  assert.ok(count('generalQuestions') >= 70, 'General Questions');
+  assert.ok(count('wouldYouRatherQuestions') >= 48, 'Would You Rather');
+  assert.ok(count('personalOpinionQuestions') >= 50, 'Personal Opinions');
+});
