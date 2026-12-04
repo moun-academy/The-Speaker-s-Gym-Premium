@@ -2944,6 +2944,26 @@
     .retry-practice strong { display: block; color: #fde047; margin-bottom: 6px; }
     .retry-practice p { margin: 0 0 12px; color: #e2e8f0; line-height: 1.5; font-size: 14px; }
     .ai-panel .retry-practice button { width: 100%; background: #facc15; border-color: #facc15; color: #0f172a; }
+    .retry-upgrades { display: grid; gap: 10px; margin: 0 0 12px; }
+    .retry-upgrades[hidden], .retry-model[hidden] { display: none; }
+    .retry-upgrade { padding: 12px 14px; border-radius: 12px; background: rgba(8, 13, 26, 0.55); border: 1px solid rgba(250, 204, 21, 0.18); }
+    .retry-upgrade-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+    .retry-upgrade-head b { color: #fde68a; font-size: 14px; }
+    .retry-upgrade-head span { font-size: 12px; font-weight: 800; color: #86efac; white-space: nowrap; }
+    .retry-practice .retry-upgrade p { margin: 0 0 8px; font-size: 14px; line-height: 1.5; }
+    .retry-upgrade small { display: block; font-size: 10.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 2px; }
+    .retry-practice .retry-said { color: #94a3b8; }
+    .retry-said small { color: #64748b; }
+    .retry-practice .retry-instead { color: #f8fafc; padding-left: 10px; border-left: 3px solid #facc15; }
+    .retry-instead small { color: #facc15; }
+    .retry-practice .retry-why { margin: 0; color: #a5f3fc; font-size: 12.5px; }
+    .retry-model { margin: 0 0 12px; border-radius: 12px; background: rgba(8, 13, 26, 0.55); border: 1px solid rgba(250, 204, 21, 0.18); }
+    .retry-model summary { cursor: pointer; padding: 12px 14px; font-weight: 800; color: #fde68a; font-size: 14px; }
+    .retry-model-text { padding: 0 14px; }
+    .retry-practice .retry-model-text p { margin: 0 0 10px; font-size: 14px; line-height: 1.6; color: #e2e8f0; }
+    .retry-model-text b { display: inline-grid; place-items: center; width: 22px; height: 22px; margin-right: 6px; border-radius: 6px; background: rgba(250, 204, 21, 0.18); color: #fde68a; font-size: 12px; }
+    .retry-pause { display: inline-block; padding: 0 7px; margin: 0 2px; border-radius: 99px; font-size: 11px; font-weight: 800; color: #a5f3fc; border: 1px solid rgba(34, 211, 238, 0.4); }
+    .ai-panel .retry-practice .retry-copy { width: auto; margin: 0 14px 14px; background: transparent; color: #fde68a; border: 1px solid rgba(250, 204, 21, 0.4); padding: 8px 14px; font-size: 13px; }
 
     /* ===== Read-only highlighted transcript ===== */
     .transcript-display {
@@ -4513,6 +4533,12 @@
       <div class="retry-practice" id="retryPractice" hidden>
         <strong>Put this feedback into practice</strong>
         <p id="retryFocus">Try the same question again, improving one thing.</p>
+        <div class="retry-upgrades" id="retryUpgrades" hidden></div>
+        <details class="retry-model" id="retryModel" hidden>
+          <summary>⭐ Your speech, rewritten for a top score</summary>
+          <div class="retry-model-text" id="retryModelText"></div>
+          <button type="button" class="retry-copy" id="retryModelCopy">📋 Copy this version</button>
+        </details>
         <button type="button" id="retryPracticeBtn">Try this question again</button>
       </div>
 
@@ -6082,7 +6108,7 @@
     // Source update date shown in Settings > About and the app footer.
     // Android version numbers change only when packaging a Play Store release.
     const APP_VERSION = '33';
-    const LAST_UPDATED = 'December 3, 2026';
+    const LAST_UPDATED = 'December 4, 2026';
 
     // State
     let stats = JSON.parse(localStorage.getItem('sgStats')) || {
@@ -6149,9 +6175,33 @@
     function showRetryPractice(sessionId, report, feedbackText) {
       if (!completedSpeechSessionIds.has(sessionId) || latestPracticeSession?.id !== sessionId) return;
       const focus = report?.nextFocus?.action || parseFeedbackSections(feedbackText).nextFocus;
-      document.getElementById('retryFocus').textContent = focus
-        ? `Try the same question again. Focus on this: ${focus}`
-        : 'Try the same question again, improving one thing from your feedback.';
+      const upgrades = Array.isArray(report?.scoreUpgrades) ? report.scoreUpgrades.filter(item => item?.sayInstead) : [];
+      document.getElementById('retryFocus').textContent = upgrades.length
+        ? 'Here is exactly what to say to reach the top score, built from your own speech. Say these lines out loud, then try the question again.'
+        : focus
+          ? `Try the same question again. Focus on this: ${focus}`
+          : 'Try the same question again, improving one thing from your feedback.';
+      const box = document.getElementById('retryUpgrades'), modelBox = document.getElementById('retryModel');
+      if (box && modelBox) {
+      box.innerHTML = upgrades.map(item => `
+        <div class="retry-upgrade">
+          <div class="retry-upgrade-head"><b>${escapeHtml(item.area || 'Improve')}</b>${Number.isFinite(item.score) ? `<span>${item.score} → 90+</span>` : ''}</div>
+          ${item.youSaid && !/^not said$/i.test(item.youSaid.trim()) ? `<p class="retry-said"><small>You said</small>“${escapeHtml(item.youSaid)}”</p>` : '<p class="retry-said"><small>You said</small><i>Nothing for this part yet.</i></p>'}
+          <p class="retry-instead"><small>Say this instead</small>“${escapeHtml(item.sayInstead)}”</p>
+          ${item.why ? `<p class="retry-why">${escapeHtml(item.why)}</p>` : ''}
+        </div>`).join('');
+      box.hidden = !upgrades.length;
+      const model = String(report?.topScoreVersion || '').trim();
+      modelBox.hidden = !model;
+      modelBox.open = false;
+      document.getElementById('retryModelText').innerHTML = model.split(/\n+/).filter(Boolean).map(line => {
+        const part = line.match(/^\s*(P|R|E)\s*:\s*/);
+        return `<p>${part ? `<b>${part[1]}</b> ` : ''}${escapeHtml(part ? line.slice(part[0].length) : line).replace(/\(pause\)/gi, '<span class="retry-pause">pause</span>')}</p>`;
+      }).join('');
+      document.getElementById('retryModelCopy').onclick = async () => {
+        try { await navigator.clipboard.writeText(model); showAchievement('📋 Top-score version copied'); } catch { showAchievement('Could not copy. Select the text instead.'); }
+      };
+      }
       document.getElementById('retryPractice').hidden = false;
     }
 
@@ -6499,6 +6549,9 @@
       if (strengths.length) lines.push('', 'WHAT WENT WELL', ...strengths.map(item => `- ${item}`));
       if (improvements.length) lines.push('', 'WHAT TO IMPROVE', ...improvements.map(item => `- ${item}`));
       if (focus) lines.push('', 'NEXT PRACTICE', focus);
+      const upgrades = Array.isArray(report?.scoreUpgrades) ? report.scoreUpgrades.filter(item => item?.sayInstead) : [];
+      if (upgrades.length) lines.push('', 'SAY THIS NEXT TIME', ...upgrades.map(item => `- ${item.area}${Number.isFinite(item.score) ? ` (${item.score})` : ''}: "${item.sayInstead}"`));
+      if (report?.topScoreVersion) lines.push('', 'YOUR SPEECH, REWRITTEN FOR A TOP SCORE', report.topScoreVersion);
       lines.push('', "For detailed scores and examples, open your report in Speaker's Gym.");
       return lines.join('\n');
     }

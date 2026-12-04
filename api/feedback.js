@@ -362,6 +362,24 @@ const performanceReportSchema = {
       },
       required: ["title", "action"],
     },
+    scoreUpgrades: {
+      type: "array",
+      minItems: 1,
+      maxItems: 4,
+      items: {
+        type: "object",
+        additionalProperties: false,
+        properties: {
+          area: { type: "string" },
+          score: { type: "number" },
+          youSaid: { type: "string" },
+          sayInstead: { type: "string" },
+          why: { type: "string" },
+        },
+        required: ["area", "score", "youSaid", "sayInstead", "why"],
+      },
+    },
+    topScoreVersion: { type: "string" },
     previousPerformance: {
       type: "object",
       additionalProperties: false,
@@ -385,7 +403,7 @@ const performanceReportSchema = {
   },
   required: [
     "summary", "overallScore", "vocal", "verbal", "prep", "strengths",
-    "improvements", "nextFocus", "previousPerformance",
+    "improvements", "nextFocus", "scoreUpgrades", "topScoreVersion", "previousPerformance",
   ],
 };
 
@@ -416,6 +434,8 @@ export function validatePerformanceReport(raw, { hasAudioMetrics = false } = {})
   if (!String(raw?.nextFocus?.action || "").trim()) issues.push("nextFocus.action");
   if (!Array.isArray(raw?.strengths) || raw.strengths.length < 3) issues.push("strengths");
   if (!Array.isArray(raw?.improvements) || raw.improvements.length < 3) issues.push("improvements");
+  if (!Array.isArray(raw?.scoreUpgrades) || !raw.scoreUpgrades.some(item => String(item?.sayInstead || "").trim())) issues.push("scoreUpgrades");
+  if (String(raw?.topScoreVersion || "").trim().split(/\s+/).length < 40) issues.push("topScoreVersion");
   return issues;
 }
 
@@ -847,6 +867,17 @@ export function normalizeReport(raw, history = [], metrics = null) {
       title: clarifyCoachingCopy(report.nextFocus?.title || "One clear improvement").slice(0, 200),
       action: clarifyCoachingCopy(report.nextFocus?.action || "Apply one focused change in your next speech.").slice(0, 700),
     },
+    scoreUpgrades: (Array.isArray(report.scoreUpgrades) ? report.scoreUpgrades : [])
+      .filter(item => String(item?.sayInstead || "").trim())
+      .slice(0, 4)
+      .map(item => ({
+        area: String(item.area || "").trim().slice(0, 60),
+        score: Number.isFinite(Number(item.score)) ? Math.max(0, Math.min(100, Math.round(Number(item.score)))) : null,
+        youSaid: String(item.youSaid || "").trim().slice(0, 300),
+        sayInstead: String(item.sayInstead || "").trim().slice(0, 600),
+        why: String(item.why || "").trim().slice(0, 240),
+      })),
+    topScoreVersion: String(report.topScoreVersion || "").trim().slice(0, 2400),
     previousPerformance,
     commonChallenges: buildCommonChallenges(history, improvements),
   };
@@ -934,6 +965,8 @@ async function generatePerformanceReport({ transcript, promptContext, metrics, h
     strengths: [{ category: "string", point: "string", evidence: "exact quote or metric" }],
     improvements: [{ category: "string", point: "string", evidence: "exact quote or metric" }],
     nextFocus: { title: "string", action: "specific practice instruction" },
+    scoreUpgrades: [{ area: "Final Point", score: 40, youSaid: "exact quote or Not said", sayInstead: "the exact words to say instead", why: "string" }],
+    topScoreVersion: "the whole answer rewritten to score 90 or more",
     previousPerformance: {
       challenges: [{ category: "must match a previous improvement category", status: "fixed|improved|still_present|not_measurable", evidence: "current speech quote or metric" }],
     },
@@ -978,6 +1011,9 @@ async function generatePerformanceReport({ transcript, promptContext, metrics, h
           "For a not measurable comparison, give the specific reason, such as a different topic, a missing behavior, a speech that was too short, or an unavailable audio measurement. Never use a generic phrase such as not enough evidence.",
           `Use this exact object shape: ${JSON.stringify(requiredShape)}`,
           "Give three strengths and three improvements. Make the next focus measurable and immediately understandable to a new speaker.",
+          "scoreUpgrades: show the speaker exactly what to say to reach the top score. Pick the 2 to 4 lowest-scoring PREP steps or verbal dimensions that are below 90 (if every score is 90 or more, pick the 1 or 2 lowest). For each: area is the name the speaker sees (Point, Reason, Example, Final Point, Clarity, Structure, Logical flow, Word choice, Clear and direct, Filler control, Repetition control); score is that score; youSaid is the closest exact quote from the transcript, at most 25 words, or Not said when the step is missing; sayInstead is the exact words the speaker could have said instead, in the first person and in their own voice, using their own topic, facts, story and words, 1 to 3 sentences, ready to say aloud; why is one short sentence on what this fixes and why it earns the top score.",
+          "Never write general advice such as add a clear takeaway, give an example or conclude strongly in sayInstead. Write the takeaway, the example or the conclusion itself, built from what the speaker actually said. Do not invent facts about the speaker's life: when an example is missing, write one that fits what they said and begin it with For example.",
+          "topScoreVersion: the speaker's whole answer rewritten so it would score 90 or more, 110 to 180 words, keeping their own ideas, example and words wherever possible. Start each part on a new line with P:, R:, E: and P: for Point, Reason, Example and Final Point. Write (pause) where a deliberate pause before a key line would help.",
           "Avoid vague coaching phrases such as structured aspiration, build a connection, close precisely, land the point, or tighten the message. State exactly what the speaker should say or do in plain language.",
           `Acoustic measurements available: ${hasAudioMetrics ? "yes" : "no"}.`,
         ].join("\n"),

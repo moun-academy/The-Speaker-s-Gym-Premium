@@ -40,6 +40,8 @@ function completeReport() {
     strengths: [1, 2, 3].map(index => ({ category: "Strength", point: `Point ${index}`, evidence: "Evidence" })),
     improvements: [1, 2, 3].map(index => ({ category: "Improvement", point: `Point ${index}`, evidence: "Evidence" })),
     nextFocus: { title: "Use a final point", action: "Repeat the main idea once at the end." },
+    scoreUpgrades: [{ area: "Final Point", score: 40, youSaid: "So yeah.", sayInstead: "That is why I believe it matters: start small today.", why: "It ends on one clear takeaway." }],
+    topScoreVersion: "P: I believe this matters. R: It saves time and builds confidence for everyone who tries it. E: For example, last week I practiced for five minutes a day and spoke calmly in my meeting. P: That is why I believe it matters: start small today, and keep going every single day until it feels natural and easy for you.",
     previousPerformance: { challenges: [] },
   };
 }
@@ -378,4 +380,26 @@ test("the report says which model wrote it, and the app shows it under the repor
   assert.match(api, /normalizeReport\(parsed, history, metrics\)\), model \}/);
   assert.match(html, /Report written by <b>/);
   assert.match(html, /'gpt-6-luna': 'GPT-6 Luna'/);
+});
+
+test("the report gives exact lines to say and a top-score version of the speech", async () => {
+  const { readFileSync } = await import("node:fs");
+  const api = readFileSync(new URL("../api/feedback.js", import.meta.url), "utf8");
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(api, /scoreUpgrades: \{\s*type: "array"/);
+  assert.match(api, /topScoreVersion: \{ type: "string" \}/);
+  assert.match(api, /Never write general advice such as add a clear takeaway/);
+  assert.match(html, /id="retryUpgrades"/);
+  assert.match(html, /Say this instead/);
+  assert.match(html, /Your speech, rewritten for a top score/);
+  const issues = validatePerformanceReport({});
+  assert.ok(issues.includes("scoreUpgrades") && issues.includes("topScoreVersion"), "a report without them is sent back to be completed");
+});
+
+test("normalizing keeps the exact rewrites, cleaned and capped", () => {
+  const report = normalizeReport({ scoreUpgrades: [{ area: "Final Point", score: 40.4, youSaid: "So yeah.", sayInstead: "That is why every student should learn to speak in public: it turns fear into confidence.", why: "It ends on one clear takeaway." }, { area: "x", score: 10, youSaid: "", sayInstead: "", why: "" }], topScoreVersion: "P: Every student should learn public speaking." });
+  assert.equal(report.scoreUpgrades.length, 1, "an empty rewrite is dropped");
+  assert.equal(report.scoreUpgrades[0].score, 40);
+  assert.match(report.scoreUpgrades[0].sayInstead, /That is why/);
+  assert.match(report.topScoreVersion, /^P:/);
 });
