@@ -1051,7 +1051,9 @@ async function generatePerformanceReport({ transcript, promptContext, metrics, h
 
     if (parsed) {
       lastIssues = validatePerformanceReport(parsed, { hasAudioMetrics });
-      if (!lastIssues.length) {
+      // The exact rewrites are a bonus: if only they are missing or thin, the student still gets the full report at once.
+      const blocking = lastIssues.filter(issue => issue !== "scoreUpgrades" && issue !== "topScoreVersion");
+      if (!blocking.length) {
         return { ...sanitizeGeneratedCopy(normalizeReport(parsed, history, metrics)), model };      // which model wrote it, shown under the report
       }
     }

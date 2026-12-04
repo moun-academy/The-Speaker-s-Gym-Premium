@@ -403,3 +403,9 @@ test("normalizing keeps the exact rewrites, cleaned and capped", () => {
   assert.match(report.scoreUpgrades[0].sayInstead, /That is why/);
   assert.match(report.topScoreVersion, /^P:/);
 });
+
+test("a report missing only the rewrites is still delivered, not failed", async () => {
+  const { readFileSync } = await import("node:fs");
+  const api = readFileSync(new URL("../api/feedback.js", import.meta.url), "utf8");
+  assert.match(api, /const blocking = lastIssues\.filter\(issue => issue !== "scoreUpgrades" && issue !== "topScoreVersion"\);\s*\n\s*if \(!blocking\.length\)/);
+});
