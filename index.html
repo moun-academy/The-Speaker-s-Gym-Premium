@@ -3031,6 +3031,35 @@
       margin-bottom: 16px;
     }
     .feedback-section { margin-bottom: 16px; }
+    /* home report, short version */
+    .home-report .score-cards { margin: 14px 0 4px; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px; }
+    .home-report .score-card { padding: 9px 8px; }
+    .home-report .score-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
+    .home-report .score-card-value { font-size: 22px; margin-top: 2px; }
+    .home-report .score-card-icon { font-size: 15px; }
+    /* the three sub-scores stay side by side on a phone in the short report */
+    .home-report .performance-breakdown { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+    .home-report .performance-breakdown-item { padding: 9px 6px; text-align: center; }
+    .home-report .performance-breakdown-item span { font-size: 8.5px; letter-spacing: 0.03em; min-height: 2.6em; display: flex; align-items: center; justify-content: center; }
+    .home-report .performance-breakdown-item strong { font-size: 20px; margin-top: 2px; }
+    .report-keep { margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: rgba(52, 211, 153, 0.08); border: 1px solid rgba(52, 211, 153, 0.25); color: #d1fae5; font-size: 14px; line-height: 1.5; }
+    .report-keep b { color: #6ee7b7; }
+    .report-more { display: grid; gap: 10px; margin: 14px 0; }
+    .report-more:empty { display: none; }
+    .report-fold { border-radius: 14px; background: rgba(15, 23, 42, 0.6); border: 1px solid rgba(148, 163, 184, 0.18); }
+    .report-fold[open] { border-color: rgba(250, 204, 21, 0.35); }
+    .report-fold > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 10px; padding: 13px 14px; font-size: 14px; line-height: 1.4; color: #cbd5e1; }
+    .report-fold > summary::-webkit-details-marker { display: none; }
+    .report-fold > summary > span:nth-child(2) { flex: 1; }
+    .report-fold > summary::after { content: '▾'; color: #94a3b8; transition: transform 0.2s; }
+    .report-fold[open] > summary::after { transform: rotate(180deg); color: #facc15; }
+    .report-fold > summary b { color: #f8fafc; }
+    .report-fold-body { padding: 0 12px 12px; }
+    .report-baseline { padding: 12px 14px; border-radius: 14px; background: rgba(15, 23, 42, 0.6); border: 1px solid rgba(148, 163, 184, 0.18); color: #94a3b8; font-size: 13.5px; }
+    .transcript-display.clipped { max-height: 150px; overflow: hidden; -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); }
+    .transcript-display.clipped.expanded { max-height: none; -webkit-mask-image: none; mask-image: none; }
+    .transcript-toggle { display: block; width: 100%; margin: -4px 0 12px; padding: 10px; border-radius: 12px; background: transparent; border: 1px solid rgba(250, 204, 21, 0.35); color: #fde68a; font-weight: 700; font-size: 13.5px; cursor: pointer; }
+    .transcript-toggle[hidden] { display: none; }
     .feedback-section-title { font-size: 14px; font-weight: 700; margin-bottom: 8px; }
     .feedback-section-title.strengths { color: #4ade80; }
     .feedback-section-title.improvements { color: #fbbf24; }
@@ -4323,15 +4352,8 @@
       <div class="helper">
         <span id="aiToggleHelper">Get personalized feedback on your pace, pauses, and delivery.</span>
       </div>
-      <div id="transcriptDisplay" class="transcript-display transcript-empty">Your transcript will appear here after your speech, with filler words highlighted.</div>
       <div class="ai-status" id="aiStatus">Waiting for your next recording.</div>
       <div class="ai-feedback-box" id="aiFeedback">Your detailed feedback will appear here after your speech.</div>
-      <div class="analysis-copy-actions" id="analysisCopyActions" hidden>
-        <button type="button" id="copyTranscriptBtn">📋 Copy transcript</button>
-        <button type="button" id="copyReportBtn">📋 Copy coaching report</button>
-        <button type="button" id="downloadReportBtn">⬇ Download coaching report</button>
-      </div>
-      <div class="analysis-copy-status" id="analysisCopyStatus" role="status" aria-live="polite"></div>
       <button type="button" id="retryAnalysisBtn" class="analysis-retry-btn" hidden>↻ Retry AI analysis</button>
       <div class="retry-practice" id="retryPractice" hidden>
         <strong>Put this feedback into practice</strong>
@@ -4344,6 +4366,16 @@
         </details>
         <button type="button" id="retryPracticeBtn">Try this question again</button>
       </div>
+      <!-- Progress and every score, folded away (filled in with the report) -->
+      <div class="report-more" id="aiFeedbackMore"></div>
+      <div id="transcriptDisplay" class="transcript-display transcript-empty">Your transcript will appear here after your speech, with filler words highlighted.</div>
+      <button type="button" class="transcript-toggle" id="transcriptToggle" hidden>Show full transcript</button>
+      <div class="analysis-copy-actions" id="analysisCopyActions" hidden>
+        <button type="button" id="copyTranscriptBtn">📋 Copy transcript</button>
+        <button type="button" id="copyReportBtn">📋 Copy coaching report</button>
+        <button type="button" id="downloadReportBtn">⬇ Download coaching report</button>
+      </div>
+      <div class="analysis-copy-status" id="analysisCopyStatus" role="status" aria-live="polite"></div>
 
     </div>
 
@@ -5999,6 +6031,7 @@
       clearTranscriptDisplay();
       aiFeedback.classList.remove('rich');
       aiFeedback.textContent = 'Your detailed feedback will appear here after your speech.';
+      document.getElementById('aiFeedbackMore')?.replaceChildren();
       updateAnalysisCopyActions(false);
       document.getElementById('retryPractice').hidden = true;
       return currentSpeechSessionId;
@@ -6327,7 +6360,23 @@
         transcriptDisplay.textContent = 'Your transcript will appear here after your speech, with filler words highlighted.';
         transcriptDisplay.classList.add('transcript-empty');
       }
+      fitTranscriptPreview();
     }
+
+    // A long transcript is shown as a short preview; the button opens and closes the rest.
+    function fitTranscriptPreview() {
+      const toggle = document.getElementById('transcriptToggle');
+      if (!transcriptDisplay || !toggle) return;
+      transcriptDisplay.classList.remove('expanded', 'clipped');
+      const long = !transcriptDisplay.classList.contains('transcript-empty') && transcriptDisplay.scrollHeight > 190;
+      transcriptDisplay.classList.toggle('clipped', long);
+      toggle.hidden = !long;
+      toggle.textContent = 'Show full transcript';
+    }
+    document.getElementById('transcriptToggle')?.addEventListener('click', () => {
+      const open = transcriptDisplay.classList.toggle('expanded');
+      document.getElementById('transcriptToggle').textContent = open ? 'Show less' : 'Show full transcript';
+    });
 
     async function writeTextToClipboard(text) {
       const value = String(text || '').trim();
@@ -6439,7 +6488,7 @@
       const isTranscript = kind === 'transcript';
       const text = isTranscript
         ? currentTranscript
-        : (aiFeedback.innerText || aiFeedback.textContent || '');
+        : (lastSpeechReport ? formatCoachingDownload(lastSpeechReport, currentFeedbackText) : (aiFeedback.innerText || aiFeedback.textContent || ''));
       const label = isTranscript ? 'Transcript' : 'Coaching report';
       const copied = await writeTextToClipboard(text);
       analysisCopyStatus.textContent = copied
@@ -7259,8 +7308,8 @@
         </div>`;
     }
 
-    function performanceReportHtml(report, subtitle = 'Latest analyzed speech', metrics = null) {
-      if (!report) return '';
+    // The pieces of a full report. The Performance Tracker shows them all; the home page shows a short version.
+    function performanceReportParts(report, metrics = null) {
       const focusTitle = plainCoachingCopy(report.nextFocus?.title || 'Next speech focus');
       const focusAction = plainCoachingCopy(report.nextFocus?.action || '');
       const previous = report.previousPerformance;
@@ -7322,6 +7371,12 @@
           <div class="common-challenges-title">Common challenges</div>
           ${report.commonChallenges.map(item => `<div class="common-challenge"><strong>${escapeHtml(item.category)}</strong> · seen in ${item.count} recent reports. ${escapeHtml(item.summary)}</div>`).join('')}
         </div>` : '';
+      return { focusTitle, focusAction, calculationHtml, breakdownHtml, scoreCapHtml, comparisonHtml, commonChallengesHtml, previous };
+    }
+
+    function performanceReportHtml(report, subtitle = 'Latest analyzed speech', metrics = null) {
+      if (!report) return '';
+      const { focusTitle, focusAction, calculationHtml, breakdownHtml, scoreCapHtml, comparisonHtml, commonChallengesHtml } = performanceReportParts(report, metrics);
       return `
         <div class="performance-hero">
           <div class="performance-hero-head">
@@ -7361,6 +7416,45 @@
     }
 
     // Render the AI feedback as a visual scorecard into #aiFeedback.
+    // Home page report, short version: the score and the speech numbers first, then the summary and one thing to keep.
+    // The practice box follows; progress and every score sit folded below it.
+    function homeReportHtml(report, metrics, cardsHtml) {
+      const p = performanceReportParts(report, metrics);
+      const keep = report.strengths?.[0]?.point ? plainCoachingCopy(report.strengths[0].point) : '';
+      return `
+        <div class="performance-hero home-report">
+          <div class="performance-hero-head">
+            <div>
+              <div class="performance-hero-title">Your speech report</div>
+              <div class="performance-hero-subtitle">${escapeHtml(report.scoreBand || 'Latest analyzed speech')}</div>
+            </div>
+            <div class="performance-overall">${report.overallScore ?? '--'}<small>Overall<br>score</small></div>
+          </div>
+          ${p.breakdownHtml}
+          ${p.scoreCapHtml}
+          ${cardsHtml}
+          <div class="performance-summary">${escapeHtml(report.summary || '')}</div>
+          ${keep ? `<div class="report-keep"><span aria-hidden="true">✅</span> <b>Keep doing:</b> ${escapeHtml(keep)}</div>` : ''}
+        </div>`;
+    }
+
+    function homeReportMoreHtml(report, metrics) {
+      const p = performanceReportParts(report, metrics);
+      const statusLabels = { fixed: 'Fixed', improved: 'Improved', still_present: 'Still there', not_measurable: 'Not measurable' };
+      const previous = p.previous;
+      let progress = '';
+      if (previous?.available) {
+        const change = typeof previous.overallChange === 'number' ? `${previous.overallChange > 0 ? '+' : ''}${previous.overallChange} since last speech` : 'Compared with your last speech';
+        const bits = (previous.challenges || []).slice(0, 3).map(c => `${plainCoachingCopy(c.category || '')}: ${statusLabels[c.status] || 'Not measurable'}`);
+        progress = `<details class="report-fold report-progress"><summary><span aria-hidden="true">📈</span> <span><b>${escapeHtml(change)}</b>${bits.length ? ` · ${escapeHtml(bits.join(' · '))}` : ''}</span></summary><div class="report-fold-body">${p.comparisonHtml}${p.commonChallengesHtml}</div></details>`;
+      } else {
+        progress = `<div class="report-baseline"><span aria-hidden="true">📈</span> This is your first report: your next speech will show your progress.</div>`;
+      }
+      const every = `<details class="report-fold report-all"><summary><span aria-hidden="true">📊</span> <span><b>See every score</b> · PREP steps, message, language and delivery</span></summary>
+        <div class="report-fold-body">${p.calculationHtml}${performancePrepHtml(report.prep)}<div class="performance-review-grid">${performanceReviewHtml(report.verbal, 'verbal', metrics)}${performanceReviewHtml(report.vocal, 'vocal', metrics)}</div></div></details>`;
+      return progress + every;
+    }
+
     function renderFeedbackScorecard({ feedbackText, metrics, report = null }) {
       currentFeedbackText = feedbackText || '';
       const m = metrics || {};
@@ -7428,17 +7522,16 @@
 
       const hasParsed = parsed.summary || parsed.strengths.length || parsed.improvements.length || parsed.nextFocus;
 
-      let html = report ? performanceReportHtml(report, 'Latest analyzed speech', m) : '';
-
-      if (cards.length) {
-        html += `<div class="score-cards">${cards.join('')}</div>`;
-      }
+      const cardsHtml = cards.length ? `<div class="score-cards">${cards.join('')}</div>` : '';
+      const more = document.getElementById('aiFeedbackMore');
+      if (more) more.innerHTML = report ? homeReportMoreHtml(report, m) : '';
+      let html = report ? homeReportHtml(report, m, cardsHtml) : cardsHtml;
 
       if (parsed.summary && !report) {
         html += `<div class="feedback-summary">${escapeHtml(parsed.summary)}</div>`;
       }
 
-      if (parsed.strengths.length) {
+      if (parsed.strengths.length && !report) {
         html += `
           <div class="feedback-section">
             <div class="feedback-section-title strengths">✅ What you did well</div>
@@ -7448,7 +7541,7 @@
           </div>`;
       }
 
-      if (parsed.improvements.length) {
+      if (parsed.improvements.length && !report) {
         html += `
           <div class="feedback-section">
             <div class="feedback-section-title improvements">🎯 What to improve</div>
@@ -7476,6 +7569,7 @@
       aiFeedback.classList.add('rich');
       aiFeedback.innerHTML = html;
       activatePerformanceDetails(aiFeedback);
+      if (more) activatePerformanceDetails(more);
     }
 
     // Render the transcript read-only with filler words highlighted.
@@ -7519,6 +7613,7 @@
         : `<div class="transcript-caption">No filler words detected 🎉</div>`;
 
       transcriptDisplay.innerHTML = `${caption}<div class="transcript-text">${html}</div>`;
+      fitTranscriptPreview();
     }
 
     async function loadRecentPerformanceContext(excludedSpeechId = null) {
@@ -7596,6 +7691,7 @@
         setAiStatus('Recording saved. AI transcription and feedback are disabled.');
         aiFeedback.classList.remove('rich');
         aiFeedback.textContent = 'AI feedback is disabled. Toggle it ON above to get detailed speech analysis.\n\nYour recording has been saved and you can download it below.';
+        document.getElementById('aiFeedbackMore')?.replaceChildren();
         updateAnalysisCopyActions(false);
 
         return;
@@ -7606,6 +7702,7 @@
       if (latestSpeechSessionId === speechSessionId) {
         aiFeedback.classList.remove('rich');
         aiFeedback.textContent = '✨ Your AI coaching feedback is on its way. Sit tight while we listen back to your speech and put together your personalised report...';
+        document.getElementById('aiFeedbackMore')?.replaceChildren();
         setAiStatus('Transcribing and analysing your speech with AI...');
       }
       console.log('[INFO] Starting AI analysis...');
@@ -7686,6 +7783,7 @@
           setAiStatus(`Unable to analyze audio: ${err.message}`, true);
           aiFeedback.classList.remove('rich');
           aiFeedback.textContent = 'AI feedback could not be generated. Your recording is ready to retry.';
+          document.getElementById('aiFeedbackMore')?.replaceChildren();
           updateAnalysisCopyActions(false);
           offerFailedAnalysisRetry({ audioBlob, duration, acousticMetrics, speechSessionId, promptContext });
         }

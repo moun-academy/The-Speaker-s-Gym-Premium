@@ -409,3 +409,15 @@ test("a report missing only the rewrites is still delivered, not failed", async 
   const api = readFileSync(new URL("../api/feedback.js", import.meta.url), "utf8");
   assert.match(api, /const blocking = lastIssues\.filter\(issue => issue !== "scoreUpgrades" && issue !== "topScoreVersion"\);\s*\n\s*if \(!blocking\.length\)/);
 });
+
+test("the home report is short: numbers and summary first, practice next, the rest folded away", async () => {
+  const { readFileSync } = await import("node:fs");
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const order = ['id="aiFeedback"', 'id="retryPractice"', 'id="aiFeedbackMore"', 'id="transcriptDisplay"', 'id="analysisCopyActions"'].map(marker => html.indexOf(marker));
+  assert.ok(order.every((at, i) => at > 0 && (i === 0 || at > order[i - 1])), "report, practice box, folded details, transcript, copy buttons");
+  assert.match(html, /function homeReportHtml\(report, metrics, cardsHtml\)/);
+  assert.match(html, /See every score/);
+  assert.match(html, /since last speech/);
+  assert.match(html, /function performanceReportHtml\(report, subtitle/, "the Performance Tracker keeps the full report");
+  assert.match(html, /Show full transcript/);
+});

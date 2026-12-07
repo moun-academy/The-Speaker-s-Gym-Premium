@@ -21,7 +21,7 @@ test('keeps copy actions hidden until an AI report is ready and announces result
   assert.match(html, /renderFeedbackScorecard\(\{ feedbackText, metrics, report \}\);\s+updateAnalysisCopyActions\(true\)/);
   assert.match(html, /currentFeedbackText = feedbackText \|\| ''/);
   assert.match(html, /const reportText = formatCoachingDownload\(lastSpeechReport, currentFeedbackText\)/);
-  assert.match(html, /aiFeedback\.textContent = 'AI feedback could not be generated[^;]+;\s+updateAnalysisCopyActions\(false\)/);
+  assert.match(html, /aiFeedback\.textContent = 'AI feedback could not be generated[^;]+;\s+document\.getElementById\('aiFeedbackMore'\)\?\.replaceChildren\(\);\s+updateAnalysisCopyActions\(false\)/);
 });
 
 test('downloads a dated coaching report as a local UTF-8 text file on the web', async () => {
