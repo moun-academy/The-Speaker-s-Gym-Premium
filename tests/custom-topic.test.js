@@ -37,11 +37,10 @@ test('Settings explains how to put the app on a phone, with an install button wh
   assert.match(html, /copyAppLinkBtn/);
 });
 
-test('mobile polish: no WEB BETA label, and the tagline uses the display font', () => {
+test('mobile polish: no WEB BETA label, and no tagline under the logo', () => {
   const vv = readFileSync(new URL('../vocal-variety.js', import.meta.url), 'utf8');
   assert.doesNotMatch(vv, /WEB BETA/);
-  assert.match(html, /family=Fraunces/);
-  assert.match(html, /font-family: 'Fraunces'/);
+  assert.doesNotMatch(html, /Speak a little every day|class="tagline"|Fraunces/);
 });
 
 test('the vocal warm-up starts with release, has no straw exercise, and ticks off what was done today', () => {

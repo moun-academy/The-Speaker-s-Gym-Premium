@@ -14,7 +14,7 @@
   <link rel="apple-touch-icon" href="icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Fraunces:ital,opsz,wght@1,9..144,400;1,9..144,500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <title>The Speaker's Gym - MOUN Academy</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -3726,18 +3726,6 @@
       50% { transform: translateY(-5px); }
     }
     #mainPage .brand { margin: 6px 0 8px; }
-    #mainPage .tagline {
-      font-family: 'Fraunces', Georgia, 'Times New Roman', serif;
-      font-style: italic;
-      font-weight: 400;
-      font-size: 18px;
-      color: #e8dcb8;
-      line-height: 1.4;
-      letter-spacing: 0.005em;
-      max-width: 30ch;
-      margin: 2px auto 0;
-      text-wrap: balance;
-    }
 
     /* Week calendar ---------------------------------------------------- */
     #mainPage .week-calendar {
@@ -4018,7 +4006,6 @@
       #mainPage .hamburger-btn { left: 0; right: auto; font-size: 21px; }
       #mainPage .profile-btn { right: 0; left: auto; font-size: 17px; }
       #mainPage h1.brand-logo { width: min(66%, 240px); margin-top: 0; }
-      #mainPage .tagline { font-size: 16.5px; }
       #mainPage .stats-bar { gap: 8px; }
       #mainPage .stat-value { font-size: 23px; }
       #mainPage .stat-label { font-size: 9px; letter-spacing: 0.05em; }
@@ -4134,7 +4121,6 @@
 
       <h1 class="brand-logo"><img src="logo-header.webp" alt="The Speaker's Gym" width="720" height="542" decoding="async" fetchpriority="high"></h1>
       <div class="brand">by <span class="brand-name">MOUN Academy</span></div>
-      <p class="tagline">Speak a little every day and get a little better each time.</p>
 
       <!-- Profile Button -->
       <button class="profile-btn" id="profileBtn" type="button" aria-label="Open profile menu" aria-controls="profileDropdown" aria-expanded="false">
@@ -5960,7 +5946,7 @@
     // Source update date shown in Settings > About and the app footer.
     // Android version numbers change only when packaging a Play Store release.
     const APP_VERSION = '33';
-    const LAST_UPDATED = 'December 4, 2026';
+    const LAST_UPDATED = 'December 7, 2026';
 
     // State
     let stats = JSON.parse(localStorage.getItem('sgStats')) || {
