@@ -378,7 +378,9 @@ test("the report says which model wrote it, and the app shows it under the repor
   const api = readFileSync(new URL("../api/feedback.js", import.meta.url), "utf8");
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   assert.match(api, /normalizeReport\(parsed, history, metrics\)\), model \}/);
-  assert.match(html, /Report written by <b>/);
+  assert.doesNotMatch(html, /Report written by <b>/, "the model is not shown on the report");
+  assert.match(html, /id="settingsReportModel"/, "it is shown in Settings");
+  assert.match(html, /localStorage\.setItem\('lastReportModel'/);
   assert.match(html, /'gpt-6-luna': 'GPT-6 Luna'/);
 });
 

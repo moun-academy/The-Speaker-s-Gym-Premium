@@ -60,10 +60,6 @@
       position: relative;
     }
 
-    /* the model that wrote the AI report */
-    .report-model { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 14px; padding: 6px 12px; border-radius: 999px; font-size: 12.5px; color: #e2e8f0; background: rgba(250, 204, 21, 0.1); border: 1px solid rgba(250, 204, 21, 0.35); }
-    .report-model b { color: #fde68a; font-weight: 800; }
-
     /* Hamburger Menu Button */
     .hamburger-btn {
       position: absolute;
@@ -5521,6 +5517,10 @@
         <span class="settings-row-value" id="settingsLastUpdated">Loading...</span>
       </div>
       <div class="settings-row">
+        <span class="settings-row-label">AI Reports<small id="settingsReportModelNote">Written by OpenAI's GPT-6 Luna. If it is ever unavailable, GPT-5.6 Luna writes the report instead.</small></span>
+        <span class="settings-row-value" id="settingsReportModel">GPT-6 Luna</span>
+      </div>
+      <div class="settings-row">
         <span class="settings-row-label">Developer</span>
         <span class="settings-row-value">MOUN Academy</span>
       </div>
@@ -7560,11 +7560,8 @@
         html += `<div class="feedback-raw">${escapeHtml(feedbackText || 'No feedback generated.')}</div>`;
       }
 
-      // Which AI model wrote this report, so the coach can see the newer model is in use.
-      if (report?.model) {
-        const names = { 'gpt-6-luna': 'GPT-6 Luna', 'gpt-5.6-luna': 'GPT-5.6 Luna (backup model)' };
-        html = `<div class="report-model" title="${escapeHtml(report.model)}"><span aria-hidden="true">🤖</span> Report written by <b>${escapeHtml(names[report.model] || report.model)}</b></div>` + html;      // at the top, where it is seen first
-      }
+      // Which AI model wrote this report is shown in Settings, not on the report.
+      if (report?.model) { try { localStorage.setItem('lastReportModel', JSON.stringify({ model: report.model, at: Date.now() })); } catch { /* private mode */ } }
 
       aiFeedback.classList.add('rich');
       aiFeedback.innerHTML = html;
@@ -12949,6 +12946,16 @@
       // Update version
       if (settingsAppVersion) {
         settingsAppVersion.textContent = `v${APP_VERSION}`;
+      }
+      // Which model wrote the latest AI report on this device.
+      const reportModelEl = document.getElementById('settingsReportModel');
+      if (reportModelEl) {
+        const names = { 'gpt-6-luna': 'GPT-6 Luna', 'gpt-5.6-luna': 'GPT-5.6 Luna (backup)' };
+        let last = null;
+        try { last = JSON.parse(localStorage.getItem('lastReportModel') || 'null'); } catch { /* none yet */ }
+        reportModelEl.textContent = last?.model ? (names[last.model] || last.model) : 'GPT-6 Luna';
+        const note = document.getElementById('settingsReportModelNote');
+        if (note && last?.model) note.textContent = `Your latest report (${new Date(last.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}) was written by ${names[last.model] || last.model}. GPT-5.6 Luna steps in only if GPT-6 Luna is unavailable.`;
       }
       if (settingsLastUpdated) {
         settingsLastUpdated.textContent = LAST_UPDATED;
