@@ -6,7 +6,7 @@ import {
   chooseIdea, saveStory, removeStory, missingParts, storyProgress, recordRep, funnel, rankFor, nextStep, pickPrompt,
   DRILLS, DRILL_XP, recordDrill, nextFocus, parseTightened, mergeProfiles, storyLook, STORY_EMOJIS, STORY_THEMES
 } from '../storyteller-core.js';
-import { measureDelivery, deliveryScore, buildReport, createHandler, STORY_SCHEMA, INSTRUCTIONS, cleanStoryFields } from '../api/story-coach.js';
+import { measureDelivery, deliveryScore, buildReport, createHandler, STORY_SCHEMA, INSTRUCTIONS, cleanStoryFields, pauseBeforePoint, STORY_PARTS, CRAFT } from '../api/story-coach.js';
 
 test('the story structure is the incident (what, when, where, how) plus the point', () => {
   assert.deepEqual(INCIDENT_PARTS.map(p => p.id), ['what', 'when', 'where', 'how']);
@@ -85,7 +85,7 @@ test('the report caps a missing incident part and an unspoken point, and weights
   assert.equal(report.delivery.length, 'good');
   assert.ok(report.overall > 0 && report.overall < 100);
   assert.match(INSTRUCTIONS, /WHAT happened, WHEN it happened, WHERE it happened and HOW it unfolded/);
-  assert.match(INSTRUCTIONS, /Never invent new events/);
+  assert.match(INSTRUCTIONS, /Never invent events/);
   assert.deepEqual(STORY_SCHEMA.required.slice(0, 3), ['summary', 'incident', 'scores']);
   assert.equal(cleanStoryFields({ title: 'T', what: 'w', rep: 3 }).notes, 'WHAT: w');
 });
@@ -170,4 +170,28 @@ test('the coach checks the rep focus and names one fix for the next rep', () => 
   assert.deepEqual(report.focusCheck, { met: true, note: 'You said the year.' });
   assert.equal(report.oneFix, 'Pause before the point.');
   assert.equal(cleanStoryFields({ title: 'T', focus: 'Say the point' }).focus, 'Say the point');
+});
+
+test('the report says exactly what to fix: up to 3 fixes with the words to say, every part of the story, and the storyteller toolkit', () => {
+  assert.deepEqual(STORY_PARTS, ['Opening', 'What', 'When', 'Where', 'How', 'Point', 'Ending']);
+  assert.match(INSTRUCTIONS, /exact words to say instead/);
+  assert.match(INSTRUCTIONS, /never generic/);
+  const raw = {
+    scores: { incident: 80, point: 80, efficiency: 80, connection: 80 }, point: { stated: true, quote: 'finish what you start' },
+    fixes: [{ area: 'Where', youSaid: 'Not said', problem: 'The listener cannot picture you.', sayInstead: 'I was on the floor of my room in [city].', why: 'A place makes it real.' }, { area: 'Opening', youSaid: 'So um', problem: 'A slow start.', sayInstead: '', why: '' }],
+    parts: [{ part: 'Point', status: 'strong', quote: 'finish what you start', note: 'Clear.' }, { part: 'Where', status: 'bogus', quote: '', note: '' }],
+    craft: { hook: { done: false, note: 'Open with her question.' }, pause: { done: false, note: 'guessed' } },
+    cutLines: ['you know what I mean', { quote: 'anyway', reason: 'a detour' }]
+  };
+  const words = ['so', 'that', 'night', 'I', 'learned', 'finish', 'what', 'you', 'start'].map((word, i) => ({ word, start: i * 0.4 + (i >= 5 ? 1.2 : 0), end: i * 0.4 + 0.3 + (i >= 5 ? 1.2 : 0) }));
+  const report = buildReport(raw, { wordCount: 120, seconds: 70, wordsPerMinute: 120, fillerWordCount: 1, pauseCount: 2 }, words);
+  assert.equal(report.fixes.length, 1, 'a fix without words to say is dropped');
+  assert.deepEqual(report.parts.map(p => p.part), STORY_PARTS, 'all seven parts, in order');
+  assert.equal(report.parts.find(p => p.part === 'Where').status, 'missing');
+  assert.equal(report.parts.find(p => p.part === 'Point').status, 'strong');
+  assert.deepEqual(Object.keys(report.craft), CRAFT.map(c => c.id));
+  assert.equal(report.craft.pause.done, true, 'the pause before the point is measured from the timings, not guessed');
+  assert.equal(report.craft.pause.seconds, 1.3);
+  assert.deepEqual(report.cutLines.map(c => c.quote), ['you know what I mean', 'anyway']);
+  assert.equal(pauseBeforePoint(words, 'not in the story at all'), null);
 });

@@ -334,50 +334,65 @@ function drillHtml() {
   </div>`;
 }
 
+const CRAFT_LOOK = { hook: ['🪝', 'Hook'], detail: ['👁️', 'Picture'], dialogue: ['💬', 'Dialogue'], emotion: ['❤️', 'Feeling'], pause: ['⏸️', 'Pause before the point'], ending: ['🎯', 'Clean ending'] };
+const STATUS = { strong: ['✓', 'Strong'], weak: ['!', 'Needs work'], missing: ['✗', 'Missing'] };
+function transcriptHtml(transcript, cuts) {
+  let html = esc(transcript);
+  for (const cut of cuts || []) {
+    const q = esc(cut.quote); if (!q) continue;
+    const i = html.toLowerCase().indexOf(q.toLowerCase());
+    if (i >= 0) html = `${html.slice(0, i)}<s>${html.slice(i, i + q.length)}</s>${html.slice(i + q.length)}`;
+  }
+  return html.replace(/\b(um+|uh+|erm|you know|basically|literally|actually)\b/gi, '<mark>$1</mark>');
+}
+
 function reportHtml() {
   const story = storyById(state.storyId), r = state.report?.report; if (!story || !r) return storyHtml();
   const p = storyProgress(story), rep = story.reps.at(-1), prev = story.reps.at(-2), d = r.delivery || {};
-  const nodes = [...INCIDENT_PARTS.map(part => ({ id: part.id, label: part.label, ok: Boolean(r.incident?.[part.id]?.present), quote: r.incident?.[part.id]?.quote })),
-    { id: 'point', label: 'Point', ok: Boolean(r.point?.stated), quote: r.point?.quote }];
-  const first = nodes.find(n => !n.ok) || nodes.at(-1);
+  const nodes = [...INCIDENT_PARTS.map(part => ({ label: part.label, ok: Boolean(r.incident?.[part.id]?.present) })), { label: 'Point', ok: Boolean(r.point?.stated), pt: true }];
   const bar = (label, value) => `<div class="st-score"><span>${label}</span><i><b style="width:${value}%"></b></i><strong>${value}</strong></div>`;
   const tightened = String(r.tightenedVersion || '').split(/\n+/).filter(Boolean).map(line => {
     const m = line.match(/^\s*(WHAT|WHEN|WHERE|HOW|POINT)\s*:\s*/i);
     return `<p>${m ? `<b>${m[1].toUpperCase()}</b> ` : ''}${esc(m ? line.slice(m[0].length) : line).replace(/\(pause\)/gi, '<span class="st-pause">pause</span>')}</p>`;
   }).join('');
-  const trend = trendSvg(story);
+  const fixes = (r.fixes || []).map((fix, i) => `<li class="st-fix">
+      <span class="st-fix-n">${i + 1}</span><div>
+      <small>${esc(fix.area)}${i === 0 ? ' · <em>next rep\'s focus</em>' : ''}</small>
+      <p class="st-fix-problem">${esc(fix.problem)}</p>
+      <p class="said"><small>You said</small>${fix.youSaid && !/^not said$/i.test(fix.youSaid) ? `“${esc(fix.youSaid)}”` : '<i>Nothing. This part was missing.</i>'}</p>
+      <p class="instead"><small>Say this instead</small>“${esc(fix.sayInstead)}”</p>
+      ${fix.why ? `<p class="why">${esc(fix.why)}</p>` : ''}</div></li>`).join('');
+  const parts = (r.parts || []).map(item => { const [mark, label] = STATUS[item.status] || STATUS.missing;
+    return `<li class="${item.status}"><span class="st-part-dot">${mark}</span><div><b>${esc(item.part)} <small>${label}</small></b>
+      ${item.quote ? `<q>${esc(item.quote)}</q>` : ''}${item.note ? `<p>${esc(item.note)}</p>` : ''}</div></li>`; }).join('');
+  const craftItems = Object.entries(r.craft || {}).filter(([id]) => CRAFT_LOOK[id]).sort(([, a], [, b]) => Number(a.done) - Number(b.done));
+  const craft = craftItems.map(([id, item]) => `<li class="${item.done ? 'ok' : 'no'}"><span aria-hidden="true">${CRAFT_LOOK[id][0]}</span><div><b>${CRAFT_LOOK[id][1]} <i>${item.done ? '✓' : '✗'}</i></b>${item.note ? `<p>${esc(item.note)}</p>` : ''}</div></li>`).join('');
+  const trend = trendSvg(story), transcript = state.report?.transcript || '';
   return `<div class="st-in">
     ${state.justMastered ? certificate(story) + '<p class="st-fine">👑 Story mastered! Screenshot this card and share it.</p>' : ''}
     <header class="st-report-head">${scoreRing(r.overall, 'big')}<div><small>Rep ${p.reps} of ${TARGET_REPS} · ${esc(story.title)}</small><h2>Story score ${delta(r.overall, prev?.score)}</h2>
       <p>${clock(d.seconds || 0)} long${d.length === 'long' ? ' · aim for under 2 min' : d.length === 'short' ? ' · a little short' : ''}</p>${pips(story)}</div></header>
+    ${r.summary ? `<p class="st-summary">${esc(r.summary)}</p>` : ''}
     ${rep?.focus ? `<div class="st-check ${r.focusCheck?.met ? 'ok' : 'no'}"><span>${r.focusCheck?.met ? '✓' : '✗'}</span><div><small>This rep's focus</small><b>${esc(rep.focus)}</b>${r.focusCheck?.note ? `<p>${esc(r.focusCheck.note)}</p>` : ''}</div></div>` : ''}
-    <div class="st-card"><h3 class="st-h flat">Your story map <small>Tap a step</small></h3>
-      <div class="st-map">${nodes.map(n => `<button type="button" class="st-node ${n.ok ? 'ok' : 'no'} ${n.id === 'point' ? 'pt' : ''} ${n === first ? 'on' : ''}" data-act="map" data-part="${n.id}" data-quote="${esc(n.quote || '')}" data-label="${n.label}" data-ok="${n.ok}"><span>${n.ok ? '✓' : '✗'}</span><small>${n.label}</small></button>`).join('')}</div>
-      <p class="st-map-quote" id="stMapQuote">${mapQuote(first)}</p></div>
-    ${r.oneFix ? `<div class="st-card st-focus next"><span>🎯 One thing to fix · next rep's focus</span><p>${esc(r.oneFix)}</p></div>` : ''}
-    <button type="button" class="st-primary wide" data-act="practice" data-id="${story.id}">${p.mastered ? '🎙️ Tell it again' : `🎙️ Rep ${p.reps + 1} →`}</button>
+    ${fixes ? `<h3 class="st-h">🔧 Tell it better next time <small>${plural((r.fixes || []).length, 'fix', 'fixes')}</small></h3><ol class="st-fixes">${fixes}</ol>` : ''}
+    <button type="button" class="st-primary wide" data-act="practice" data-id="${story.id}">${p.mastered ? '🎙️ Tell it again' : `🎙️ Rep ${p.reps + 1}: try these fixes →`}</button>
+    ${r.keepDoing ? `<div class="st-keep">✅ <b>Keep doing:</b> ${esc(r.keepDoing)}</div>` : ''}
+    <div class="st-card"><h3 class="st-h flat">Your story, part by part</h3>
+      <div class="st-map small">${nodes.map(n => `<span class="st-node ${n.ok ? 'ok' : 'no'} ${n.pt ? 'pt' : ''}"><span>${n.ok ? '✓' : '✗'}</span><small>${n.label}</small></span>`).join('')}</div>
+      ${parts ? `<ul class="st-parts">${parts}</ul>` : ''}</div>
+    ${craft ? `<div class="st-card"><h3 class="st-h flat">Storyteller's toolkit <small>${craftItems.filter(([, item]) => item.done).length} of ${craftItems.length}</small></h3><ul class="st-craft">${craft}</ul></div>` : ''}
+    ${tightened ? `<div class="st-card st-tight"><h3 class="st-h flat">⭐ Your next telling <small>every fix applied</small></h3>${tightened}
+      <button type="button" class="st-ghost wide" data-act="use-tight">📝 Use this as my notes</button></div>` : ''}
     ${trend ? `<div class="st-card st-trend-card"><h3 class="st-h flat">Your progress</h3>${trend}</div>` : ''}
-    <details class="st-more"><summary>Full coaching <small>scores, better lines, tightened story</small></summary>
-      <p class="st-summary">${esc(r.summary)}</p>
+    <details class="st-more"><summary>More <small>scores, what to cut, your transcript</small></summary>
       <div class="st-card st-scores">${bar('Incident', r.scores.incident)}${bar('Point', r.scores.point)}${bar('Efficiency', r.scores.efficiency)}${bar('Connection', r.scores.connection)}${bar('Delivery', r.scores.delivery)}
         <div class="st-numbers"><span><b>${d.wordsPerMinute ?? '—'}</b>WPM</span><span><b>${d.fillerWordCount ?? '—'}</b>Fillers</span><span><b>${d.pauseCount ?? '—'}</b>Pauses</span></div></div>
       ${r.point?.feedback ? `<p class="st-fine left">🎯 ${esc(r.point.feedback)}</p>` : ''}
-      ${r.keepDoing ? `<div class="st-keep">✅ <b>Keep doing:</b> ${esc(r.keepDoing)}</div>` : ''}
-      <div class="st-card st-practice"><h3 class="st-h flat">Tell it better</h3>
-        ${r.hookTip ? `<p class="st-hook"><b>🪝 Opening:</b> ${esc(r.hookTip)}</p>` : ''}
-        ${(r.sayInstead || []).map(item => `<div class="st-upgrade"><b>${esc(item.part)}</b>
-          ${item.youSaid && !/^not said$/i.test(item.youSaid) ? `<p class="said"><small>You said</small>“${esc(item.youSaid)}”</p>` : '<p class="said"><small>You said</small><i>Nothing for this part.</i></p>'}
-          <p class="instead"><small>Say this instead</small>“${esc(item.sayInstead)}”</p>${item.why ? `<p class="why">${esc(item.why)}</p>` : ''}</div>`).join('')}
-        ${r.cutLines?.length ? `<p class="st-cut"><b>Cut:</b> ${r.cutLines.map(line => `<s>${esc(line)}</s>`).join(' · ')}</p>` : ''}</div>
-      ${tightened ? `<div class="st-card st-tight"><h3 class="st-h flat">⭐ Your story, tightened</h3>${tightened}
-        <button type="button" class="st-ghost wide" data-act="use-tight">📝 Use this as my notes</button></div>` : ''}
+      ${r.cutLines?.length ? `<div class="st-card"><h3 class="st-h flat">✂️ Cut these</h3><ul class="st-cuts">${r.cutLines.map(cut => `<li><s>${esc(cut.quote)}</s>${cut.reason ? `<small>${esc(cut.reason)}</small>` : ''}</li>`).join('')}</ul></div>` : ''}
+      ${transcript ? `<div class="st-card"><h3 class="st-h flat">Your telling <small><mark>filler</mark> <s>cut</s></small></h3><p class="st-transcript">${transcriptHtml(transcript, r.cutLines)}</p></div>` : ''}
     </details>
     <button type="button" class="st-ghost wide" data-act="open" data-id="${story.id}">Back to story</button>
   </div>`;
-}
-function mapQuote(node) {
-  if (!node) return '';
-  return node.ok ? `<b>${node.label}</b> “${esc(node.quote || '…')}”` : `<b>${node.label}</b> was missing in this telling.`;
 }
 
 function paint(focus) {
@@ -527,9 +542,6 @@ function onClick(event) {
   else if (act === 'drill-done') {
     profile = recordDrill(profile, state.storyId, state.drillId); save(); leaveDrill();
     go('story'); toast(`✓ Drill done · +${DRILL_XP} XP`);
-  } else if (act === 'map') {
-    document.querySelectorAll('#storyRoot .st-node').forEach(node => node.classList.toggle('on', node === el));
-    const box = $('#stMapQuote'); if (box) box.innerHTML = mapQuote({ ok: el.dataset.ok === 'true', label: el.dataset.label, quote: el.dataset.quote });
   } else if (act === 'use-tight') {
     const fields = parseTightened(state.report?.report?.tightenedVersion);
     if (!Object.keys(fields).length) { toast('The tightened version has no parts to copy.'); return; }
