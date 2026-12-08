@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   TARGET_REPS, MIN_REP_SECONDS, INCIDENT_PARTS, QUESTION_GROUPS, PHOTO_PROMPTS, newProfile, normalizeProfile, addIdea, removeIdea,
-  chooseIdea, saveStory, removeStory, missingParts, storyProgress, recordRep, funnel, rankFor, nextStep, pickPrompt
+  chooseIdea, saveStory, removeStory, missingParts, storyProgress, recordRep, funnel, rankFor, nextStep, pickPrompt,
+  DRILLS, DRILL_XP, recordDrill, nextFocus, parseTightened, mergeProfiles, storyLook, STORY_EMOJIS, STORY_THEMES
 } from '../storyteller-core.js';
 import { measureDelivery, deliveryScore, buildReport, createHandler, STORY_SCHEMA, INSTRUCTIONS, cleanStoryFields } from '../api/story-coach.js';
 
@@ -111,4 +112,62 @@ test('Master Storyteller is in the menu, cached for offline use and goes back on
   assert.match(html, /window\.Storyteller\?\.back\(\)/);
   for (const file of ['storyteller.js', 'storyteller-core.js', 'storyteller.css']) { assert.ok(sw.includes(`'/${file}'`), file); assert.ok(build.includes(`'${file}'`), file); }
   assert.ok(vercel.functions['api/story-coach.js'], 'the coach has its own time limit');
+});
+
+test('every rep has one focus: first the whole story, then the coach’s fix, or the gap the last rep left', () => {
+  assert.equal(nextFocus({ reps: [] }).id, 'first');
+  assert.equal(nextFocus({ reps: [{ fix: 'Say when it happened first.' }] }).text, 'Say when it happened first.');
+  assert.equal(nextFocus({ reps: [{ incident: { what: true, when: true, where: false, how: true } }] }).id, 'where');
+  assert.equal(nextFocus({ reps: [{ incident: { what: true, when: true, where: true, how: true }, pointStated: false }] }).id, 'point');
+  let profile = newProfile(), story;
+  ({ profile, story } = saveStory(profile, { title: 'T' }));
+  ({ profile } = recordRep(profile, story.id, { seconds: 70, score: null, focus: 'Get it out', focusMet: true, fix: 'Name the place.' }));
+  const rep = profile.stories[0].reps[0];
+  assert.deepEqual([rep.score, rep.focus, rep.focusMet, rep.fix], [null, 'Get it out', true, 'Name the place.'], 'a rep without a coach report keeps no score, not a zero');
+  assert.equal(nextFocus(profile.stories[0]).text, 'Name the place.');
+});
+
+test('drills count per story and give a little XP; each story gets a cover', () => {
+  let profile = newProfile(), story;
+  ({ profile, story } = saveStory(profile, { title: 'Drill me', emoji: '🔥', theme: 'rose' }));
+  profile = recordDrill(profile, story.id, 'point');
+  profile = recordDrill(profile, story.id, 'nope');
+  assert.equal(profile.stories[0].drills.point, 1);
+  assert.equal(profile.xp, DRILL_XP);
+  assert.equal(storyProgress(profile.stories[0]).drills, 1);
+  assert.ok(DRILLS.length >= 4 && DRILLS.every(d => d.seconds > 0 && d.how));
+  assert.deepEqual([storyLook(profile.stories[0]).emoji, storyLook(profile.stories[0]).theme.id], ['🔥', 'rose']);
+  const auto = storyLook({ id: 'abc' });
+  assert.ok(STORY_EMOJIS.includes(auto.emoji) && STORY_THEMES.includes(auto.theme), 'a story without a chosen cover still gets one');
+});
+
+test('the tightened version can become the story notes', () => {
+  const notes = parseTightened(['WHAT: I failed my exam.', 'It hurt.', 'WHEN: In June 2019.', 'WHERE: Rabat.', 'HOW: I studied every night.', '(pause)', 'POINT: (pause) Finish what you start.'].join('\n'));
+  assert.deepEqual(notes, { what: 'I failed my exam. It hurt.', when: 'In June 2019.', where: 'Rabat.', how: 'I studied every night.', point: 'Finish what you start.' });
+  assert.deepEqual(parseTightened(''), {});
+});
+
+test('the device and the account merge without losing reps or bringing deleted stories back', () => {
+  let phone = newProfile(), laptop, story;
+  ({ profile: phone, story } = saveStory(phone, { title: 'Shared' }));
+  laptop = JSON.parse(JSON.stringify(phone));
+  ({ profile: phone } = recordRep(phone, story.id, { seconds: 60, score: 60, at: 1000 }));
+  ({ profile: laptop } = recordRep(laptop, story.id, { seconds: 60, score: 70, at: 2000 }));
+  let gone; ({ profile: laptop, story: gone } = saveStory(laptop, { title: 'Deleted later' }));
+  const phoneCopy = mergeProfiles(phone, laptop);
+  laptop = removeStory(laptop, gone.id);
+  const merged = mergeProfiles(phoneCopy, laptop);
+  assert.equal(merged.stories.length, 1);
+  assert.deepEqual(merged.stories[0].reps.map(r => r.score), [60, 70]);
+  assert.ok(merged.removed.includes(gone.id));
+  assert.deepEqual(mergeProfiles(null, null).stories, []);
+});
+
+test('the coach checks the rep focus and names one fix for the next rep', () => {
+  assert.ok(STORY_SCHEMA.required.includes('focusCheck') && STORY_SCHEMA.required.includes('oneFix'));
+  assert.match(INSTRUCTIONS, /repFocus/);
+  const report = buildReport({ scores: {}, focusCheck: { met: true, note: 'You said the year.' }, oneFix: 'Pause before the point.' }, { wordCount: 10, seconds: 60, wordsPerMinute: 120, fillerWordCount: 0, pauseCount: 2 });
+  assert.deepEqual(report.focusCheck, { met: true, note: 'You said the year.' });
+  assert.equal(report.oneFix, 'Pause before the point.');
+  assert.equal(cleanStoryFields({ title: 'T', focus: 'Say the point' }).focus, 'Say the point');
 });

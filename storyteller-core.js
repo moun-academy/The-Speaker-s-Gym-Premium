@@ -80,16 +80,42 @@ export const PHOTO_PROMPTS = [
   'Find a photo where you look happy. What happened ten minutes earlier?'
 ];
 
+
+// Short drills between full tellings: one part of the story at a time, timed, heard back, no AI needed.
+export const DRILLS = [
+  { id: 'point', icon: '🎯', name: 'Point in one breath', seconds: 15, how: 'Say only your point, in one sentence, as if it is the last thing the listener will remember.', notes: ['point'] },
+  { id: 'opening', icon: '🪝', name: 'Opening line', seconds: 10, how: 'Say only your first line. Start in the middle of the action: a moment, a line of dialogue or a surprising detail.', notes: ['what'] },
+  { id: 'scene', icon: '📍', name: 'Set the scene', seconds: 20, how: 'Say only when and where it happened, with one detail the listener can see.', notes: ['when', 'where'] },
+  { id: 'turn', icon: '⚡', name: 'The turning moment', seconds: 30, how: 'Tell only the moment everything changed, slowly, as if in slow motion.', notes: ['how'] }
+];
+export const DRILL_XP = 2;
+
+// Each story gets a cover: an emoji and a colour, so the bank reads like a collection.
+export const STORY_EMOJIS = ['📖', '🔥', '🌍', '💼', '❤️', '🏔️', '🎓', '⚡', '🌱', '🎯', '🧭', '🌙'];
+export const STORY_THEMES = [
+  { id: 'gold', a: '#fde047', b: '#f59e0b' }, { id: 'violet', a: '#c4b5fd', b: '#7c3aed' }, { id: 'teal', a: '#67e8f9', b: '#0e7490' },
+  { id: 'rose', a: '#fda4af', b: '#e11d48' }, { id: 'emerald', a: '#6ee7b7', b: '#047857' }, { id: 'sky', a: '#93c5fd', b: '#1d4ed8' }
+];
+const hash = value => [...String(value || '')].reduce((h, ch) => (h * 31 + ch.codePointAt(0)) >>> 0, 7);
+export function storyLook(story) {
+  const h = hash(story?.id || story?.title);
+  return {
+    emoji: STORY_EMOJIS.includes(story?.emoji) ? story.emoji : STORY_EMOJIS[h % STORY_EMOJIS.length],
+    theme: STORY_THEMES.find(theme => theme.id === story?.theme) || STORY_THEMES[h % STORY_THEMES.length]
+  };
+}
+
 // ---- data
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 const text = (value, max) => String(value ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
 const longText = (value, max) => String(value ?? '').replace(/\r/g, '').trim().slice(0, max);
+const flag = value => (value === true || value === false ? value : null);
 
-export const newProfile = () => ({ ideas: [], stories: [], xp: 0 });
+export const newProfile = () => ({ ideas: [], stories: [], xp: 0, removed: [], updatedAt: 0 });
 
 function cleanRep(rep) {
   if (!rep || typeof rep !== 'object') return null;
-  const n = (value, lo, hi) => { const v = Number(value); return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : null; };
+  const n = (value, lo, hi) => { const v = Number(value); return value !== null && value !== '' && Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : null; };
   return {
     at: n(rep.at, 0, 8.64e15) ?? Date.now(),
     seconds: n(rep.seconds, 0, 3600) ?? 0,
@@ -97,18 +123,27 @@ function cleanRep(rep) {
     words: n(rep.words, 0, 100000),
     summary: text(rep.summary, 300),
     incident: rep.incident && typeof rep.incident === 'object'
-      ? Object.fromEntries(INCIDENT_PARTS.map(part => [part.id, Boolean(rep.incident[part.id])])) : null
+      ? Object.fromEntries(INCIDENT_PARTS.map(part => [part.id, Boolean(rep.incident[part.id])])) : null,
+    pointStated: flag(rep.pointStated),
+    focus: text(rep.focus, 200),          // what this rep set out to do
+    focusMet: flag(rep.focusMet),         // whether the coach heard it done
+    fix: text(rep.fix, 200)               // the coach's one thing to fix, which becomes the next rep's focus
   };
 }
 function cleanStory(story) {
   if (!story || typeof story !== 'object' || !text(story.title, 120)) return null;
+  const drills = Object.fromEntries(DRILLS.map(drill => [drill.id, Math.max(0, Math.round(Number(story.drills?.[drill.id]) || 0))]));
   return {
     id: text(story.id, 40) || uid(),
     title: text(story.title, 120),
     what: longText(story.what, 600), when: longText(story.when, 300), where: longText(story.where, 300), how: longText(story.how, 800),
     point: longText(story.point, 300),
     source: text(story.source, 300),
+    emoji: STORY_EMOJIS.includes(story.emoji) ? story.emoji : '',
+    theme: STORY_THEMES.some(theme => theme.id === story.theme) ? story.theme : '',
     createdAt: Number(story.createdAt) || Date.now(),
+    updatedAt: Number(story.updatedAt) || Number(story.createdAt) || 0,
+    drills,
     reps: (Array.isArray(story.reps) ? story.reps : []).map(cleanRep).filter(Boolean).slice(-50)
   };
 }
@@ -121,8 +156,31 @@ export function normalizeProfile(raw) {
   return {
     ideas: (Array.isArray(raw.ideas) ? raw.ideas : []).map(cleanIdea).filter(Boolean).slice(0, 300),
     stories: (Array.isArray(raw.stories) ? raw.stories : []).map(cleanStory).filter(Boolean).slice(0, 200),
-    xp: Math.max(0, Number(raw.xp) || 0)
+    xp: Math.max(0, Number(raw.xp) || 0),
+    removed: (Array.isArray(raw.removed) ? raw.removed : []).map(id => text(id, 40)).filter(Boolean).slice(-500),
+    updatedAt: Math.max(0, Number(raw.updatedAt) || 0)
   };
+}
+const forget = (profile, id) => [...profile.removed.filter(item => item !== id), id].slice(-500);
+
+// Two copies of the same student's profile (this device and their account) become one: nothing practiced on either is lost,
+// and anything deleted or chosen on either stays gone.
+export function mergeProfiles(a, b) {
+  const x = normalizeProfile(a), y = normalizeProfile(b);
+  const removed = [...new Set([...x.removed, ...y.removed])].slice(-500);
+  const gone = new Set(removed);
+  const join = (one, two, pick) => {
+    const map = new Map();
+    for (const item of [...one, ...two]) { if (gone.has(item.id)) continue; const have = map.get(item.id); map.set(item.id, have ? pick(have, item) : item); }
+    return [...map.values()].sort((p, q) => q.createdAt - p.createdAt);
+  };
+  const stories = join(x.stories, y.stories, (p, q) => {
+    const newer = (q.updatedAt || 0) > (p.updatedAt || 0) ? q : p;
+    const reps = new Map(); [...p.reps, ...q.reps].forEach(rep => reps.set(rep.at, rep));
+    const drills = Object.fromEntries(DRILLS.map(drill => [drill.id, Math.max(p.drills[drill.id] || 0, q.drills[drill.id] || 0)]));
+    return { ...newer, drills, reps: [...reps.values()].sort((r, s) => r.at - s.at).slice(-50) };
+  });
+  return { ideas: join(x.ideas, y.ideas, p => p), stories, xp: Math.max(x.xp, y.xp), removed, updatedAt: Math.max(x.updatedAt, y.updatedAt) };
 }
 
 // ---- the funnel
@@ -131,27 +189,41 @@ export function addIdea(profile, { title, notes = '', source = '' }) {
   if (!idea) return { profile, idea: null };
   return { profile: { ...profile, ideas: [idea, ...profile.ideas] }, idea };
 }
-export const removeIdea = (profile, id) => ({ ...profile, ideas: profile.ideas.filter(idea => idea.id !== id) });
+export const removeIdea = (profile, id) => ({ ...profile, ideas: profile.ideas.filter(idea => idea.id !== id), removed: forget(profile, id) });
 
 // Choosing an idea moves it down the funnel into the Story Bank, where it gets its incident notes and its point.
 export function chooseIdea(profile, id, fields = {}) {
   const idea = profile.ideas.find(item => item.id === id);
   if (!idea) return { profile, story: null };
-  const story = cleanStory({ title: idea.title, what: idea.notes, source: idea.source, ...fields, id: uid(), createdAt: Date.now(), reps: [] });
-  return { profile: { ...profile, ideas: profile.ideas.filter(item => item.id !== id), stories: [story, ...profile.stories] }, story };
+  const story = cleanStory({ title: idea.title, what: idea.notes, source: idea.source, ...fields, id: uid(), createdAt: Date.now(), updatedAt: Date.now(), reps: [] });
+  if (!story) return { profile, story: null };
+  return { profile: { ...profile, ideas: profile.ideas.filter(item => item.id !== id), stories: [story, ...profile.stories], removed: forget(profile, id) }, story };
 }
 export function saveStory(profile, fields) {
   const existing = fields.id ? profile.stories.find(story => story.id === fields.id) : null;
-  const story = cleanStory({ ...(existing || {}), ...fields, id: existing?.id || uid(), createdAt: existing?.createdAt || Date.now(), reps: existing?.reps || [] });
+  const story = cleanStory({ ...(existing || {}), ...fields, id: existing?.id || uid(), createdAt: existing?.createdAt || Date.now(), updatedAt: Date.now(), reps: existing?.reps || [], drills: existing?.drills });
   if (!story) return { profile, story: null };
   const stories = existing ? profile.stories.map(item => item.id === story.id ? story : item) : [story, ...profile.stories];
   return { profile: { ...profile, stories }, story };
 }
-export const removeStory = (profile, id) => ({ ...profile, stories: profile.stories.filter(story => story.id !== id) });
+export const removeStory = (profile, id) => ({ ...profile, stories: profile.stories.filter(story => story.id !== id), removed: forget(profile, id) });
 
 // What a story still needs before it is ready to practice: every incident part and a point.
 export function missingParts(story) {
   return [...INCIDENT_PARTS.filter(part => !String(story?.[part.id] || '').trim()).map(part => part.label), ...(String(story?.point || '').trim() ? [] : ['Point'])];
+}
+
+// The coach's tightened version, written as WHAT: / WHEN: / WHERE: / HOW: / POINT: lines, turned back into story notes.
+export function parseTightened(value) {
+  const out = {}; let key = null;
+  for (const raw of String(value || '').replace(/\r/g, '').split('\n')) {
+    const line = raw.trim(); if (!line) continue;
+    const m = line.match(/^\**\s*(WHAT|WHEN|WHERE|HOW|POINT)\b[^:]{0,20}:\s*\**\s*(.*)$/i);
+    if (m) { key = m[1].toLowerCase(); out[key] = [out[key], m[2]].filter(Boolean).join(' '); }
+    else if (key) out[key] = [out[key], line].join(' ');
+  }
+  for (const k of Object.keys(out)) { out[k] = out[k].replace(/\(pause\)/gi, ' ').replace(/\s+/g, ' ').trim(); if (!out[k]) delete out[k]; }
+  return out;
 }
 
 // ---- practice and mastery
@@ -163,10 +235,29 @@ export function storyProgress(story) {
   return {
     reps: reps.length, target: TARGET_REPS, left: Math.max(0, TARGET_REPS - reps.length),
     mastered: reps.length >= TARGET_REPS, pct: Math.min(1, reps.length / TARGET_REPS),
-    best, last, gain: first !== null && last !== null && scored.length > 1 ? last - first : null,
-    lastSeconds: reps.at(-1)?.seconds ?? null, firstSeconds: reps[0]?.seconds ?? null
+    best, first, last, gain: first !== null && last !== null && scored.length > 1 ? last - first : null,
+    lastSeconds: reps.at(-1)?.seconds ?? null, firstSeconds: reps[0]?.seconds ?? null,
+    drills: Object.values(story?.drills || {}).reduce((sum, n) => sum + n, 0)
   };
 }
+
+const GAP_FOCUS = {
+  what: 'Make it clear what happened in your first few sentences.',
+  when: 'Say when it happened, so the listener can place it in time.',
+  where: 'Name the place, so the listener can picture where you were.',
+  how: 'Walk through how it unfolded: the turning moment and how it ended.'
+};
+// Every rep has one focus, so practice is deliberate: the coach's fix from the last rep, or the gap it left.
+export function nextFocus(story) {
+  const last = story?.reps?.at(-1);
+  if (!last) return { id: 'first', text: 'Tell it from start to finish. Just get the whole story out.' };
+  if (last.fix) return { id: 'coach', text: last.fix };
+  const gap = last.incident ? INCIDENT_PARTS.find(part => !last.incident[part.id]) : null;
+  if (gap) return { id: gap.id, text: GAP_FOCUS[gap.id] };
+  if (last.pointStated === false) return { id: 'point', text: 'Say your point out loud, then pause and let it land.' };
+  return { id: 'tighten', text: 'Cut one detour and land your point in under two minutes.' };
+}
+
 export function recordRep(profile, storyId, rep) {
   const clean = cleanRep({ ...rep, at: rep?.at ?? Date.now() });
   if (!clean || clean.seconds < MIN_REP_SECONDS) return { profile, counted: false, mastered: false };
@@ -176,10 +267,16 @@ export function recordRep(profile, storyId, rep) {
     const before = story.reps.length;
     const reps = [...story.reps, clean].slice(-50);
     justMastered = before < TARGET_REPS && reps.length >= TARGET_REPS;
-    return { ...story, reps };
+    return { ...story, reps, updatedAt: Date.now() };
   });
   const xp = profile.xp + 10 + Math.round((clean.score ?? 0) / 10) + (justMastered ? 50 : 0);
   return { profile: { ...profile, stories, xp }, counted: true, mastered: justMastered };
+}
+export function recordDrill(profile, storyId, drillId) {
+  if (!DRILLS.some(drill => drill.id === drillId) || !profile.stories.some(story => story.id === storyId)) return profile;
+  const stories = profile.stories.map(story => story.id !== storyId ? story
+    : { ...story, drills: { ...story.drills, [drillId]: (story.drills?.[drillId] || 0) + 1 }, updatedAt: Date.now() });
+  return { ...profile, stories, xp: profile.xp + DRILL_XP };
 }
 
 export function funnel(profile) {
@@ -203,8 +300,8 @@ export const RANKS = [
 export function rankFor(mastered) {
   let index = 0;
   RANKS.forEach((rank, i) => { if (mastered >= rank.at) index = i; });
-  const next = RANKS[index + 1] || null;
-  return { current: RANKS[index], next, toNext: next ? next.at - mastered : 0 };
+  const current = RANKS[index], next = RANKS[index + 1] || null;
+  return { current, next, toNext: next ? next.at - mastered : 0, pct: next ? (mastered - current.at) / (next.at - current.at) : 1 };
 }
 
 // The next step the funnel suggests, so the home screen always says what to do.
