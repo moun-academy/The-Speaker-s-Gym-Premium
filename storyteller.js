@@ -119,7 +119,7 @@ function trendSvg(story) {
   const last = pts.at(-1);
   return `<svg class="st-trend" viewBox="0 0 ${W} ${H}" role="img" aria-label="Your scores rep by rep: ${pts.map(p => p.s).join(', ')}">
     <defs><linearGradient id="stTrendFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#facc15" stop-opacity=".32"/><stop offset="1" stop-color="#facc15" stop-opacity="0"/></linearGradient>
-      <linearGradient id="stTrendLine" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#a78bfa"/><stop offset="1" stop-color="#facc15"/></linearGradient></defs>
+      <linearGradient id="stTrendLine" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#facc15"/></linearGradient></defs>
     <line x1="${padX}" x2="${W - padX}" y1="${y(80).toFixed(1)}" y2="${y(80).toFixed(1)}" class="st-trend-guide"/><text x="${padX}" y="${(y(80) - 5).toFixed(1)}" class="st-trend-label">80 · strong</text>
     <path d="${area}" fill="url(#stTrendFill)"/><path d="${line}" fill="none" stroke="url(#stTrendLine)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
     ${pts.map(p => `<circle cx="${x(p.n).toFixed(1)}" cy="${y(p.s).toFixed(1)}" r="${p === last ? 5 : 3.2}" class="${p === last ? 'st-trend-last' : 'st-trend-dot'}"/>`).join('')}
