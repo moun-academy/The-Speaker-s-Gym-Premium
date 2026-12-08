@@ -4123,6 +4123,10 @@
         <span class="menu-item-icon">🎯</span>
         <span>Speak on the Spot</span>
       </button>
+      <button class="menu-item" id="menuStories" type="button" data-page="stories">
+        <span class="menu-item-icon">📖</span>
+        <span>Master Storyteller</span>
+      </button>
       <button class="menu-item" id="menuBusiness" type="button" data-page="business">
         <span class="menu-item-icon">💼</span>
         <span>Business Vocabulary</span>
@@ -4388,6 +4392,12 @@
     <div id="thinkFastRoot" aria-live="off"></div>
   </div>
   <!-- END RAPID FIRE PAGE -->
+
+  <!-- MASTER STORYTELLER PAGE (lives in storyteller.js) -->
+  <div class="container page" id="storyPage">
+    <button class="back-btn" id="storyBackBtn">← Back to Home</button>
+    <div id="storyRoot"></div>
+  </div>
 
   <!-- BUSINESS VOCABULARY PAGE (the game lives in business-vocab.js) -->
   <div class="container page" id="bizVocabPage">
@@ -5571,6 +5581,7 @@
     const API_BASE = (window.Capacitor?.isNativePlatform?.())
       ? CAPACITOR_API_BASE
       : '';
+    window.SG_API_BASE = API_BASE;       // for the screens that live in their own modules
 
     // Word database
     const words = [
@@ -5978,7 +5989,7 @@
     // Source update date shown in Settings > About and the app footer.
     // Android version numbers change only when packaging a Play Store release.
     const APP_VERSION = '33';
-    const LAST_UPDATED = 'December 7, 2026';
+    const LAST_UPDATED = 'December 8, 2026';
 
     // State
     let stats = JSON.parse(localStorage.getItem('sgStats')) || {
@@ -9980,6 +9991,7 @@
 
       if (currentPage === 'settings') stopMicTest();
       if (currentPage === 'business') window.BusinessVocab?.stop();
+      if (currentPage === 'stories') window.Storyteller?.stop();
 
       // Stop warm up timers if leaving that page
       if (currentPage === 'warmup') {
@@ -10000,6 +10012,9 @@
       } else if (pageName === 'rapidfire') {
         document.getElementById('rapidFirePage').classList.add('active');
         window.ThinkFast?.render();
+      } else if (pageName === 'stories') {
+        document.getElementById('storyPage').classList.add('active');
+        window.Storyteller?.render();
       } else if (pageName === 'business') {
         document.getElementById('bizVocabPage').classList.add('active');
         window.BusinessVocab?.render();
@@ -10205,6 +10220,7 @@
     // Back buttons
     document.getElementById('rapidFireBackBtn').addEventListener('click', () => { if (!window.ThinkFast?.back?.()) navigateToPage('main'); });
     document.getElementById('bizVocabBackBtn').addEventListener('click', () => { if (!window.BusinessVocab?.back()) navigateToPage('main'); });
+    document.getElementById('storyBackBtn').addEventListener('click', () => { if (!window.Storyteller?.back()) navigateToPage('main'); });
     document.getElementById('warmUpBackBtn').addEventListener('click', () => navigateToPage('main'));
     document.getElementById('spotBackBtn').addEventListener('click', () => { if (!window.spotBackOneStep?.()) navigateToPage('main'); });
     document.getElementById('settingsBackBtn').addEventListener('click', () => navigateToPage('main'));
@@ -13008,6 +13024,7 @@
   <script type="module">
     import('./think-fast.js').catch(error => console.warn('Think Fast could not load:', error));
     import('./business-vocab.js').catch(error => console.warn('Business Vocabulary could not load:', error));
+    import('./storyteller.js').catch(error => console.warn('Master Storyteller could not load:', error));
     import('./spot-core.js').then(core => { window.SpotCore = core; window.dispatchEvent(new Event('spotcore:ready')); }).catch(error => console.warn('Speak on the Spot extras could not load:', error));
   </script>
   <script>

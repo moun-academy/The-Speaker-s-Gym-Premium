@@ -8,6 +8,10 @@
       "maxDuration": 30,
       "memory": 512
     },
+    "api/story-coach.js": {
+      "maxDuration": 60,
+      "memory": 1024
+    },
     "api/transcribe.js": {
       "maxDuration": 20,
       "memory": 512
