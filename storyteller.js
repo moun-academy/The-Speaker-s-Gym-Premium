@@ -2,7 +2,8 @@
 import {
   TARGET_REPS, MIN_REP_SECONDS, INCIDENT_PARTS, QUESTION_GROUPS, PHOTO_PROMPTS, DRILLS, DRILL_XP, STORY_EMOJIS, STORY_THEMES,
   normalizeProfile, mergeProfiles, addIdea, removeIdea, chooseIdea, saveStory, removeStory, missingParts, storyProgress,
-  recordRep, recordDrill, nextFocus, parseTightened, storyLook, funnel, rankFor, nextStep, pickPrompt
+  recordRep, recordDrill, nextFocus, parseTightened, storyLook, funnel, rankFor, nextStep, pickPrompt,
+  ideaFields, storyOfTheDay, answeredToday, bankShelves, lastToldText
 } from './storyteller-core.js';
 
 const STORE = 'sg-storyteller-v1';
@@ -175,8 +176,53 @@ function funnelHtml() {
   </div>`;
 }
 
+function dailyHtml() {
+  const today = storyOfTheDay(), done = answeredToday(profile);
+  return `<div class="st-card st-daily ${done ? 'done' : ''}">
+    <div class="st-daily-top"><span class="st-tag gold">✨ Story of the day</span><span class="st-daily-group">${today.icon} ${esc(today.name)}</span></div>
+    <p>${esc(today.prompt)}</p>
+    ${done ? '<span class="st-daily-done">✓ Saved today. A new question tomorrow.</span>'
+      : `<div class="st-pair"><button type="button" class="st-ghost" data-act="capture" data-source="${esc(today.prompt)}" data-from="home">✍️ Type it</button><button type="button" class="st-primary" data-act="quick" data-source="${esc(today.prompt)}" data-from="home">🎙️ Tell it</button></div>`}
+  </div>`;
+}
+
+// What a finished story looks like, shown before the student has any, so they can see where the funnel leads.
+const EXAMPLE = {
+  emoji: '🔥', theme: 'gold', title: 'The night I almost quit',
+  parts: [['What', 'My first big talk fell apart. I lost my notes halfway.'], ['When', 'The night before my final presentation.'], ['Where', 'An empty lecture hall, alone with the slides.'], ['How', 'I put the notes away and told them why I cared. They leaned in.']],
+  point: 'You don’t need the perfect script. You need to mean it.'
+};
+function exampleHtml() {
+  return `<div class="st-card st-example">
+    <span class="st-tag gold">What you'll build</span>
+    <div class="st-book example" style="--a:#fde047;--b:#f59e0b">
+      <span class="st-book-top">${cover(EXAMPLE)}<span class="st-book-title"><b>${EXAMPLE.title}</b><small>Told 10 times · 👑 Mastered</small></span></span>
+      <span class="st-example-parts">${EXAMPLE.parts.map(([label, line]) => `<span><i>${label}</i>${line}</span>`).join('')}</span>
+      <q class="st-book-point">${EXAMPLE.point}</q>
+    </div>
+    <div class="st-example-growth" aria-label="Score from 52 on rep 1 to 86 on rep 10">
+      <span><small>Rep 1</small><b>52</b></span><i><u></u></i><span class="end"><small>Rep 10</small><b>86</b></span>
+    </div>
+    <p class="st-fine left">One real moment, five short notes and ten tellings. Then it works in any interview, meeting or toast.</p>
+  </div>`;
+}
+
+function welcomeHtml() {
+  return `<div class="st-in">
+    <header class="st-hero"><div class="st-badge" aria-hidden="true">📖</div><h2>Master Storyteller</h2>
+      <p>The best speakers carry a bank of their own stories. Build yours, one memory at a time, and tell each one until it lands every time.</p></header>
+    ${exampleHtml()}
+    <button type="button" class="st-primary wide st-next" data-act="go" data-view="find"><span>🔎 Find my first story</span><b aria-hidden="true">→</b></button>
+    ${dailyHtml()}
+    <div class="st-card st-steps"><h3 class="st-h flat">How it works</h3>
+      <ol>${[['🔎', 'Find', 'Answer a question or scroll your photos. Talk it out and the AI writes the notes.'], ['📚', 'Choose', 'Put your best ideas in your Story Bank, each with one point.'], ['🎙️', 'Practice', 'Tell it out loud. Every telling gets a coach report and a focus.'], ['👑', 'Master', `After ${TARGET_REPS} tellings it joins your Hall of Fame.`]]
+        .map(([icon, name, line]) => `<li><span aria-hidden="true">${icon}</span><div><b>${name}</b><small>${line}</small></div></li>`).join('')}</ol></div>
+  </div>`;
+}
+
 function homeHtml() {
   const f = funnel(profile), rank = rankFor(f.mastered), next = nextStep(profile);
+  if (!f.ideas && !f.chosen) return welcomeHtml();
   const synced = signedIn || currentUid();
   return `<div class="st-in">
     <header class="st-hero"><div class="st-badge" aria-hidden="true">📖</div><h2>Master Storyteller</h2>
@@ -186,6 +232,7 @@ function homeHtml() {
       <small>${rank.next ? `Master ${plural(rank.toNext, 'more story', 'more stories')} to become ${esc(rank.next.name)}.` : 'The top rank. Keep growing your bank.'}</small></div><span class="st-xp">${profile.xp}<small>XP</small></span></div>
     ${funnelHtml()}
     <button type="button" class="st-primary wide st-next" data-act="next" data-view="${next.view}" data-story="${next.storyId || ''}"><span>${esc(next.text)}</span><b aria-hidden="true">→</b></button>
+    ${dailyHtml()}
     <div class="st-card st-how"><h3>How a story is built</h3>
       <div class="st-spine">${INCIDENT_PARTS.map(p => `<span>${p.label}</span>`).join('')}<span class="pt">Point</span></div>
       <p>The <b>incident</b> says what happened, when, where and how. Then the <b>point</b>: every story needs one. Each telling gets an AI report and a focus for the next rep. After ${TARGET_REPS} reps a story is mastered.</p></div>
@@ -195,11 +242,17 @@ function homeHtml() {
 
 function captureHtml() {
   const c = state.capture; if (!c) return '';
-  return `<form class="st-card st-capture" data-form="capture">
+  const d = c.draft;
+  const parts = d ? [...INCIDENT_PARTS.map(part => [part.label, d[part.id]]), ['Point', d.point]].filter(([, value]) => value) : [];
+  return `<form class="st-card st-capture ${d ? 'drafted' : ''}" data-form="capture">
+    ${d ? '<span class="st-tag gold">✨ Your story notes are ready</span>' : ''}
     ${c.source ? `<p class="st-source">${esc(c.source)}</p>` : ''}
-    <label>Give the story a short title<input name="title" maxlength="120" required placeholder="For example: The night I almost quit" value="${esc(c.title || '')}"></label>
-    <label>Quick notes (optional)<textarea name="notes" rows="3" maxlength="800" placeholder="Who, what happened, why it stuck with you">${esc(c.notes || '')}</textarea></label>
-    <div class="st-pair"><button type="button" class="st-ghost" data-act="cancel-capture">Cancel</button><button type="submit" class="st-primary">Save idea</button></div>
+    <label>${d ? 'Title' : 'Give the story a short title'}<input name="title" maxlength="120" required placeholder="For example: The night I almost quit" value="${esc(c.title || '')}"></label>
+    ${parts.length ? `<div class="st-draft">${parts.map(([label, value]) => `<p><b>${label}</b>${esc(value)}</p>`).join('')}<small>You can change any of this later.</small></div>`
+      : `<label>Quick notes (optional)<textarea name="notes" rows="3" maxlength="800" placeholder="Who, what happened, why it stuck with you">${esc(c.notes || '')}</textarea></label>`}
+    ${d ? `<button type="submit" class="st-primary wide" name="to" value="bank">📚 Put it in my Story Bank</button>
+      <div class="st-pair"><button type="button" class="st-ghost" data-act="cancel-capture">Discard</button><button type="submit" class="st-ghost" name="to" value="idea">💡 Keep as an idea</button></div>`
+      : `<div class="st-pair"><button type="button" class="st-ghost" data-act="cancel-capture">Cancel</button><button type="submit" class="st-primary">Save idea</button></div>`}
   </form>`;
 }
 
@@ -212,16 +265,19 @@ function findHtml() {
   if (tab === 'questions') {
     body = `<div class="st-chips">${QUESTION_GROUPS.map(g => `<button type="button" class="st-chip ${g.id === group.id ? 'on' : ''}" data-act="group" data-group="${g.id}">${g.icon} ${esc(g.name)}</button>`).join('')}</div>
       <div class="st-card st-prompt"><span class="st-quote" aria-hidden="true">“</span><p>${esc(prompt)}</p>
-        <div class="st-pair"><button type="button" class="st-ghost" data-act="shuffle">↻ Another question</button><button type="button" class="st-primary" data-act="capture" data-source="${esc(prompt)}">I have a story</button></div></div>`;
+        <button type="button" class="st-primary wide st-talk" data-act="quick" data-source="${esc(prompt)}">🎙️ Tell it out loud <small>The AI writes the notes</small></button>
+        <div class="st-pair tight"><button type="button" class="st-ghost" data-act="shuffle">↻ Another question</button><button type="button" class="st-ghost" data-act="capture" data-source="${esc(prompt)}">✍️ Type it</button></div></div>`;
   } else if (tab === 'photos') {
     body = `<div class="st-card st-prompt photo"><span class="st-tag">📷 Open your photos</span><p>${esc(photo)}</p>
-        <div class="st-pair"><button type="button" class="st-ghost" data-act="shuffle-photo">↻ Another prompt</button><button type="button" class="st-primary" data-act="capture" data-source="${esc(photo)}">I found a story</button></div></div>
+        <button type="button" class="st-primary wide st-talk" data-act="quick" data-source="${esc(photo)}">🎙️ Tell me about it <small>The AI writes the notes</small></button>
+        <div class="st-pair tight"><button type="button" class="st-ghost" data-act="shuffle-photo">↻ Another prompt</button><button type="button" class="st-ghost" data-act="capture" data-source="${esc(photo)}">✍️ Type it</button></div></div>
       <p class="st-fine">Your camera roll is full of stories. Scroll slowly; when a photo brings back a moment, save it here.</p>`;
   } else {
     body = `<div class="st-card st-prompt"><p>Already know a story you want to tell? Save it straight away.</p>
-      <button type="button" class="st-primary wide" data-act="capture" data-source="">Write my own story idea</button></div>`;
+      <button type="button" class="st-primary wide st-talk" data-act="quick" data-source="">🎙️ Tell it out loud <small>The AI writes the notes</small></button>
+      <button type="button" class="st-ghost wide" data-act="capture" data-source="">✍️ Type it instead</button></div>`;
   }
-  const ideas = profile.ideas.map(idea => `<li class="st-idea"><div><b>${esc(idea.title)}</b>${idea.notes ? `<small>${esc(idea.notes)}</small>` : ''}</div>
+  const ideas = profile.ideas.map(idea => `<li class="st-idea"><div><b>${esc(idea.title)}</b>${idea.draft ? '<small class="ready">✨ Notes ready</small>' : idea.notes ? `<small>${esc(idea.notes)}</small>` : ''}</div>
     <div class="st-idea-actions"><button type="button" class="st-primary small" data-act="choose" data-id="${idea.id}">Choose →</button><button type="button" class="st-icon" data-act="drop-idea" data-id="${idea.id}" aria-label="Remove ${esc(idea.title)}">✕</button></div></li>`).join('');
   return `<div class="st-in">
     <header class="st-hero small"><span class="st-step-badge">Step 1</span><h2>Find stories</h2><p>The top of the funnel: collect as many story ideas as you can, then choose the best for your Story Bank.</p></header>
@@ -232,20 +288,30 @@ function findHtml() {
   </div>`;
 }
 
+function bookHtml(story) {
+  const p = storyProgress(story), missing = missingParts(story), { theme } = storyLook(story);
+  return `<li><button type="button" class="st-book" data-act="open" data-id="${story.id}" style="--a:${theme.a};--b:${theme.b}">
+    <span class="st-book-top">${cover(story)}<span class="st-book-title"><b>${esc(story.title)}</b><small>${lastToldText(story)}${p.best !== null ? ` · Best ${p.best}` : ''}</small></span>
+      <span class="st-mini-ring" style="--p:${p.pct}" aria-label="${Math.min(p.reps, TARGET_REPS)} of ${TARGET_REPS} reps"><b>${Math.min(p.reps, TARGET_REPS)}</b></span></span>
+    ${missing.length ? `<span class="st-book-needs">Needs ${missing.join(', ')}</span>` : story.point ? `<q class="st-book-point">${esc(story.point)}</q>` : ''}
+    ${pips(story)}</button></li>`;
+}
+function fameHtml(story) {
+  const p = storyProgress(story), { emoji } = storyLook(story);
+  return `<li><button type="button" class="st-fame" data-act="open" data-id="${story.id}"><span class="st-fame-emoji" aria-hidden="true">${emoji}</span>
+    <b>${esc(story.title)}</b><small>👑 ${p.best !== null ? `Best ${p.best}` : 'Mastered'}</small></button></li>`;
+}
 function bankHtml() {
-  const rows = profile.stories.map(story => {
-    const p = storyProgress(story), missing = missingParts(story);
-    return `<li><button type="button" class="st-story ${p.mastered ? 'mastered' : ''}" data-act="open" data-id="${story.id}">
-      ${cover(story)}
-      <span class="st-story-body"><span class="st-story-top"><b>${esc(story.title)}</b>${p.mastered ? '<span class="st-mastered">👑</span>' : p.best !== null ? `<span class="st-best">Best ${p.best}</span>` : ''}</span>
-      <span class="st-story-sub">${missing.length ? `<em>Needs ${missing.join(', ')}</em>` : story.point ? esc(story.point) : ''}</span>
-      ${pips(story)}</span></button></li>`;
-  }).join('');
+  const { mastered, desk } = bankShelves(profile);
+  const rows = desk.map(bookHtml).join('');
+  const fame = mastered.length ? `<h3 class="st-h">🏆 Hall of Fame <small>${mastered.length}</small></h3><ul class="st-fame-shelf">${mastered.map(fameHtml).join('')}</ul>` : '';
   return `<div class="st-in">
     <header class="st-hero small"><span class="st-step-badge">Step 2</span><h2>Story Bank</h2><p>Your chosen stories. Tell each one ${TARGET_REPS} times to master it.</p></header>
     <div class="st-pair"><button type="button" class="st-ghost" data-act="go" data-view="find">🔎 Find more ideas</button><button type="button" class="st-primary" data-act="new-story">+ Write a story</button></div>
     ${profile.ideas.length ? `<p class="st-fine">${plural(profile.ideas.length, 'idea')} waiting in Find stories.</p>` : ''}
-    ${rows ? `<ul class="st-list st-bank">${rows}</ul>` : '<p class="st-empty">Your bank is empty. Choose an idea from Find stories, or write a story.</p>'}
+    ${fame}
+    ${rows ? `${fame ? `<h3 class="st-h">📚 On your desk <small>${desk.length}</small></h3>` : ''}<ul class="st-list st-bank">${rows}</ul>`
+      : mastered.length ? '<p class="st-empty">Every story is mastered. Find a new one to keep growing.</p>' : '<p class="st-empty">Your bank is empty. Choose an idea from Find stories, or write a story.</p>'}
   </div>`;
 }
 
@@ -300,11 +366,21 @@ function recorderHtml({ target, max, label }) {
     <div class="st-target"><span>0:00</span><i><b id="stTimerBar" style="width:${Math.min(100, seconds / target * 100)}%"></b>${max ? '' : '<u style="left:50%"></u>'}</i><span>${clock(target)}</span></div>
     <div class="st-meter ${live ? 'on' : ''}" id="stMeter" aria-hidden="true">${'<i></i>'.repeat(32)}</div>
     <p class="st-meter-hint" id="stMeterHint" hidden>We can't hear you. Check your microphone.</p>
-    ${state.busy ? '<div class="st-busy"><span></span><span></span><span></span><p>Your coach is listening to your story…</p></div>'
+    ${state.busy ? `<div class="st-busy"><span></span><span></span><span></span><p>${view === 'quick' ? 'Writing your story notes…' : 'Your coach is listening to your story…'}</p></div>`
       : live ? '<button type="button" class="st-stop" data-act="stop">⏹ Finish</button>'
         : `<button type="button" class="st-rec" data-act="record"><span></span> ${label}</button>`}
     ${state.error ? `<p class="st-warn">${esc(state.error)}</p>` : ''}
     <p class="st-fine">${window.MeetingAudio?.enabled?.() ? 'Listening to your Google Meet call (switch it off in Settings to use your microphone).' : 'Uses your microphone. Watch the bars move to check it hears you.'}</p>
+  </div>`;
+}
+
+function quickHtml() {
+  return `<div class="st-in">
+    <header class="st-hero small"><div class="st-badge small" aria-hidden="true">🎙️</div><h2>Tell it quickly</h2>
+      <p>Just talk, like you would to a friend: what happened, when and where, how it ended. The AI turns it into story notes.</p></header>
+    ${state.source ? `<div class="st-card st-prompt"><span class="st-quote" aria-hidden="true">“</span><p>${esc(state.source)}</p></div>` : ''}
+    ${recorderHtml({ target: 60, label: 'Start talking' })}
+    <p class="st-fine">Up to 2 minutes. Rough is fine: this is to remember the story, not to perform it.</p>
   </div>`;
 }
 
@@ -398,7 +474,7 @@ function reportHtml() {
 function paint(focus) {
   const root = $('#storyRoot'); if (!root) return;
   freeClipUrls();
-  root.innerHTML = { home: homeHtml, find: findHtml, bank: bankHtml, story: storyHtml, edit: editHtml, practice: practiceHtml, report: reportHtml, drill: drillHtml }[view]();
+  root.innerHTML = { home: homeHtml, find: findHtml, bank: bankHtml, story: storyHtml, edit: editHtml, practice: practiceHtml, report: reportHtml, drill: drillHtml, quick: quickHtml }[view]();
   if (focus) root.querySelector(focus)?.focus({ preventScroll: true });
   if (view === 'story') { const story = storyById(state.storyId); if (story && story.reps.length > 1) fillCompare(story); }
 }
@@ -442,15 +518,15 @@ async function openStream() {
 }
 async function startRecording() {
   if (rec?.running || state.busy) return;
-  const drill = view === 'drill' ? DRILLS.find(d => d.id === state.drillId) : null;
-  const target = drill ? drill.seconds : 120, limit = drill ? drill.seconds + 5 : MAX_SECONDS;
+  const drill = view === 'drill' ? DRILLS.find(d => d.id === state.drillId) : null, quick = view === 'quick';
+  const target = drill ? drill.seconds : quick ? 60 : 120, limit = drill ? drill.seconds + 5 : quick ? 120 : MAX_SECONDS;
   state.error = '';
   try {
     const stream = await openStream();
     // Voice quality is plenty for the coach, and keeps a 3-minute story well under the upload limit.
     let recorder;
     try { recorder = new MediaRecorder(stream, { audioBitsPerSecond: 32000 }); } catch { recorder = new MediaRecorder(stream); }
-    rec = { stream, recorder, chunks: [], seconds: 0, running: true, started: performance.now(), mode: drill ? 'drill' : 'rep' };
+    rec = { stream, recorder, chunks: [], seconds: 0, running: true, started: performance.now(), mode: drill ? 'drill' : quick ? 'capture' : 'rep' };
     recorder.ondataavailable = event => { if (event.data?.size) rec?.chunks.push(event.data); };
     recorder.onstop = () => finishRecording();
     recorder.start(1000);
@@ -477,8 +553,9 @@ async function finishRecording() {
   const r = rec; if (!r) return;
   release(); rec = null;
   const seconds = Math.round(r.seconds), story = storyById(state.storyId);
-  if (!story) return;
   const blob = new Blob(r.chunks, { type: r.chunks[0]?.type || 'audio/webm' });
+  if (r.mode === 'capture') { await finishCapture(blob, seconds); return; }
+  if (!story) return;
   if (r.mode === 'drill') {
     if (state.drillUrl) URL.revokeObjectURL(state.drillUrl);
     state.drillUrl = blob.size ? URL.createObjectURL(blob) : null;
@@ -514,6 +591,32 @@ async function finishRecording() {
   paint();
 }
 
+// A spoken idea goes to the coach, which sends back a title and story notes to review before saving.
+async function finishCapture(blob, seconds) {
+  if (seconds < 5 || !blob.size) { state.error = 'That was very short. Tell a little more about what happened.'; paint(); return; }
+  state.busy = true; state.error = ''; paint();
+  const body = new FormData();
+  body.append('audio', blob, /mp4/.test(blob.type) ? 'idea.mp4' : 'idea.webm');
+  body.append('mode', 'capture'); body.append('source', state.source || ''); body.append('seconds', String(seconds));
+  let data = null, problem = '';
+  try {
+    const token = await window.getSpeechAuthToken?.().catch(() => null);
+    if (!token) problem = 'Sign in to have the AI write your notes. You can still type it.';
+    else {
+      const response = await fetch(`${window.SG_API_BASE || ''}/api/story-coach`, { method: 'POST', body, headers: { Authorization: `Bearer ${token}` } });
+      data = await response.json().catch(() => null);
+      if (!response.ok || !data?.draft) problem = data?.error || 'The notes could not be written. Try again.';
+    }
+  } catch { problem = 'The AI could not be reached. Check your connection.'; }
+  state.busy = false;
+  if (view !== 'quick') return;
+  if (problem) { state.error = problem; paint(); return; }
+  const d = data.draft;
+  go('find', { capture: { source: state.source || '', title: d.title, notes: d.summary, draft: d }, error: '' });
+  window.scrollTo?.({ top: 0, behavior: 'smooth' });
+}
+function cancelQuick() { if (rec?.running) { rec.recorder.onstop = null; release(); rec = null; } }
+
 // ---------------------------------------------------------------- actions
 function leaveDrill() { if (state.drillUrl) URL.revokeObjectURL(state.drillUrl); state.drillUrl = null; }
 function onClick(event) {
@@ -525,10 +628,11 @@ function onClick(event) {
   else if (act === 'group') { const group = QUESTION_GROUPS.find(g => g.id === el.dataset.group); go('find', { group: group.id, prompt: pickPrompt(group.prompts, '') }); }
   else if (act === 'shuffle') { const group = QUESTION_GROUPS.find(g => g.id === state.group); go('find', { prompt: pickPrompt(group.prompts, state.prompt) }); }
   else if (act === 'shuffle-photo') go('find', { photo: pickPrompt(PHOTO_PROMPTS, state.photo) });
-  else if (act === 'capture') { state.capture = { source: el.dataset.source || '' }; paint('[name="title"]'); }
+  else if (act === 'capture') { if (view !== 'find') go('find', { capture: { source: el.dataset.source || '' } }); else state.capture = { source: el.dataset.source || '' }; paint('[name="title"]'); }
+  else if (act === 'quick') go('quick', { source: el.dataset.source || '', quickFrom: el.dataset.from || 'find', error: '' });
   else if (act === 'cancel-capture') { state.capture = null; paint(); }
   else if (act === 'drop-idea') { profile = removeIdea(profile, id); save(); paint(); }
-  else if (act === 'choose') { const idea = profile.ideas.find(item => item.id === id); go('edit', { edit: { ideaId: id, title: idea.title, what: idea.notes, source: idea.source } }); }
+  else if (act === 'choose') { const idea = profile.ideas.find(item => item.id === id); go('edit', { edit: { ideaId: id, ...ideaFields(idea) } }); }
   else if (act === 'new-story') go('edit', { edit: {} });
   else if (act === 'open') { leaveDrill(); go('story', { storyId: id, error: '' }); }
   else if (act === 'edit') go('edit', { edit: { ...storyById(id) } });
@@ -555,8 +659,16 @@ function onSubmit(event) {
   event.preventDefault();
   const data = Object.fromEntries(new FormData(form));
   if (form.dataset.form === 'capture') {
-    ({ profile } = addIdea(profile, { title: data.title, notes: data.notes, source: state.capture?.source || '' }));
-    save(); state.capture = null; paint(); toast('💡 Idea saved');
+    const c = state.capture || {};
+    let idea;
+    ({ profile, idea } = addIdea(profile, { title: data.title, notes: data.notes ?? c.notes ?? '', source: c.source || '', draft: c.draft || null }));
+    if (!idea) return;
+    if (event.submitter?.value === 'bank') {
+      let story; ({ profile, story } = chooseIdea(profile, idea.id));
+      save(); state.capture = null;
+      if (story) { go('story', { storyId: story.id }); toast('📚 Into your Story Bank'); return; }
+    }
+    save(); state.capture = null; paint(); toast(c.draft ? '💡 Idea saved with its notes' : '💡 Idea saved');
   } else if (form.dataset.form === 'story') {
     let story;
     const chosen = Boolean(state.edit?.ideaId);
@@ -584,11 +696,12 @@ function mount() {
   watchAuth();
 }
 
-const PARENT = { find: 'home', bank: 'home', story: 'bank', edit: 'bank', practice: 'story', report: 'story', drill: 'story' };
+const PARENT = { find: 'home', bank: 'home', story: 'bank', edit: 'bank', practice: 'story', report: 'story', drill: 'story', quick: 'find' };
 window.Storyteller = {
   // One step back down the funnel's screens; only from the funnel home does the app go to Home. Returns true if handled.
   back() {
     if (view === 'home') return false;
+    if (view === 'quick') { cancelQuick(); go(state.quickFrom === 'home' ? 'home' : 'find', { error: '' }); return true; }
     if (rec?.running) { stopRecording(); return true; }
     if (view === 'find' && state.capture) { state.capture = null; paint(); return true; }
     if (view === 'drill') leaveDrill();

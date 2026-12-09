@@ -4,9 +4,10 @@ import { readFileSync } from 'node:fs';
 import {
   TARGET_REPS, MIN_REP_SECONDS, INCIDENT_PARTS, QUESTION_GROUPS, PHOTO_PROMPTS, newProfile, normalizeProfile, addIdea, removeIdea,
   chooseIdea, saveStory, removeStory, missingParts, storyProgress, recordRep, funnel, rankFor, nextStep, pickPrompt,
-  DRILLS, DRILL_XP, recordDrill, nextFocus, parseTightened, mergeProfiles, storyLook, STORY_EMOJIS, STORY_THEMES
+  DRILLS, DRILL_XP, recordDrill, nextFocus, parseTightened, mergeProfiles, storyLook, STORY_EMOJIS, STORY_THEMES,
+  cleanDraft, ideaFields, storyOfTheDay, ALL_PROMPTS, answeredToday, bankShelves, lastToldText
 } from '../storyteller-core.js';
-import { measureDelivery, deliveryScore, buildReport, createHandler, STORY_SCHEMA, INSTRUCTIONS, cleanStoryFields, pauseBeforePoint, STORY_PARTS, CRAFT } from '../api/story-coach.js';
+import { measureDelivery, deliveryScore, buildReport, createHandler, STORY_SCHEMA, INSTRUCTIONS, cleanStoryFields, pauseBeforePoint, STORY_PARTS, CRAFT, CAPTURE_SCHEMA, CAPTURE_INSTRUCTIONS, cleanCapture } from '../api/story-coach.js';
 
 test('the story structure is the incident (what, when, where, how) plus the point', () => {
   assert.deepEqual(INCIDENT_PARTS.map(p => p.id), ['what', 'when', 'where', 'how']);
@@ -194,4 +195,72 @@ test('the report says exactly what to fix: up to 3 fixes with the words to say, 
   assert.equal(report.craft.pause.seconds, 1.3);
   assert.deepEqual(report.cutLines.map(c => c.quote), ['you know what I mean', 'anyway']);
   assert.equal(pauseBeforePoint(words, 'not in the story at all'), null);
+});
+
+test('a spoken idea keeps its drafted notes, and choosing it fills the whole story', () => {
+  assert.equal(cleanDraft({ what: '  ', point: '' }), null, 'an empty draft is not kept');
+  let profile = newProfile(), idea, story;
+  ({ profile, idea } = addIdea(profile, { title: 'The bus', notes: 'Missed a bus', source: 'Q', draft: { what: 'Missed the bus', when: 'March', where: '', how: 'Ran', point: 'Show up', extra: 'x' } }));
+  assert.deepEqual(idea.draft, { what: 'Missed the bus', when: 'March', how: 'Ran', point: 'Show up' });
+  assert.deepEqual(normalizeProfile(JSON.parse(JSON.stringify(profile))).ideas[0].draft, idea.draft, 'the draft survives saving');
+  assert.deepEqual(ideaFields(idea), { title: 'The bus', what: 'Missed the bus', when: 'March', where: '', how: 'Ran', point: 'Show up', source: 'Q' });
+  ({ profile, story } = chooseIdea(profile, idea.id));
+  assert.deepEqual([story.what, story.when, story.how, story.point, story.source], ['Missed the bus', 'March', 'Ran', 'Show up', 'Q']);
+  let typed; ({ profile, idea: typed } = addIdea(profile, { title: 'Typed', notes: 'Just notes' }));
+  assert.equal(typed.draft, undefined);
+  assert.equal(ideaFields(typed).what, 'Just notes', 'a typed idea brings its notes in as the what');
+});
+
+test('the story of the day is the same all day, changes daily, and knows when it was answered', () => {
+  const morning = new Date(2026, 11, 9, 7), night = new Date(2026, 11, 9, 23), tomorrow = new Date(2026, 11, 10, 9);
+  assert.equal(storyOfTheDay(morning).prompt, storyOfTheDay(night).prompt);
+  assert.notEqual(storyOfTheDay(morning).prompt, storyOfTheDay(tomorrow).prompt);
+  assert.ok(ALL_PROMPTS.some(item => item.prompt === storyOfTheDay(morning).prompt));
+  const days = new Set(Array.from({ length: ALL_PROMPTS.length }, (_, i) => storyOfTheDay(new Date(2026, 0, 1 + i)).prompt));
+  assert.equal(days.size, ALL_PROMPTS.length, 'every question comes up once before any repeats');
+  const today = new Date(), prompt = storyOfTheDay(today).prompt;
+  let profile = newProfile();
+  assert.equal(answeredToday(profile, today), false);
+  ({ profile } = addIdea(profile, { title: 'Mine', source: prompt }));
+  assert.equal(answeredToday(profile, today), true);
+  assert.equal(answeredToday(profile, new Date(today.getTime() + 86400000)), false);
+});
+
+test('the Story Bank shelves: mastered stories in the Hall of Fame, stories in practice first on the desk', () => {
+  const day = 86400000, now = Date.now();
+  const reps = (n, last) => Array.from({ length: n }, (_, i) => ({ at: last - (n - 1 - i) * day, seconds: 60, score: 60 }));
+  const profile = normalizeProfile({ stories: [
+    { id: 'new', title: 'New', createdAt: now },
+    { id: 'old', title: 'Old practice', createdAt: now - 9 * day, reps: reps(2, now - 3 * day) },
+    { id: 'fresh', title: 'Fresh practice', createdAt: now - 9 * day, reps: reps(3, now) },
+    { id: 'gold', title: 'Mastered', createdAt: now - 20 * day, reps: reps(TARGET_REPS, now - day) }
+  ] });
+  const { mastered, desk } = bankShelves(profile);
+  assert.deepEqual(mastered.map(s => s.id), ['gold']);
+  assert.deepEqual(desk.map(s => s.id), ['fresh', 'old', 'new']);
+  assert.equal(lastToldText(profile.stories.find(s => s.id === 'new')), 'Not told yet');
+  assert.equal(lastToldText(profile.stories.find(s => s.id === 'fresh'), now), 'Told today');
+  assert.equal(lastToldText(profile.stories.find(s => s.id === 'old'), now), 'Told 3 days ago');
+});
+
+test('quick capture: a spoken memory comes back as a title and story notes, never invented', async () => {
+  assert.match(CAPTURE_INSTRUCTIONS, /Never invent events/);
+  assert.deepEqual(CAPTURE_SCHEMA.required, ['title', 'summary', 'what', 'when', 'where', 'how', 'point']);
+  assert.equal(cleanCapture({ title: '"The bus I missed"' }).title, 'The bus I missed');
+  const boundary = 'XyZ';
+  const part = (name, value, file) => `--${boundary}\r\nContent-Disposition: form-data; name="${name}"${file ? `; filename="${file}"\r\nContent-Type: audio/webm` : ''}\r\n\r\n${value}\r\n`;
+  const body = Buffer.from(part('audio', 'fake-audio', 'idea.webm') + part('mode', 'capture') + part('source', 'A risk you took') + `--${boundary}--\r\n`);
+  let sent = null;
+  const client = {
+    audio: { transcriptions: { create: async () => ({ text: 'I missed the last bus to my interview so I ran all the way there and they hired me' }) } },
+    chat: { completions: { create: async request => { sent = request; return { choices: [{ message: { content: JSON.stringify({ title: 'The bus I missed', summary: 'Running to an interview.', what: 'I missed the bus.', when: '', where: '', how: 'I ran and got hired.', point: 'Show up anyway.' }) } }] }; } } }
+  };
+  const handler = createHandler(() => client, async () => 'uid');
+  const res = { headers: {}, statusCode: 0, body: null, setHeader(k, v) { this.headers[k] = v; }, status(c) { this.statusCode = c; return this; }, json(v) { this.body = v; return this; }, end() { return this; } };
+  await handler({ method: 'POST', headers: { authorization: 'Bearer good', 'content-type': `multipart/form-data; boundary=${boundary}` }, body }, res);
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.draft.title, 'The bus I missed');
+  assert.equal(res.body.draft.when, '', 'what was not said stays empty');
+  assert.equal(sent.response_format.json_schema.name, 'story_capture');
+  assert.match(sent.messages[1].content, /A risk you took/);
 });

@@ -147,9 +147,18 @@ function cleanStory(story) {
     reps: (Array.isArray(story.reps) ? story.reps : []).map(cleanRep).filter(Boolean).slice(-50)
   };
 }
+// Story notes the AI drafted from a spoken idea, kept with the idea until it is chosen into the Story Bank.
+const DRAFT_LIMITS = { what: 600, when: 300, where: 300, how: 800, point: 300 };
+export function cleanDraft(draft) {
+  if (!draft || typeof draft !== 'object') return null;
+  const out = {};
+  for (const [key, max] of Object.entries(DRAFT_LIMITS)) { const value = longText(draft[key], max); if (value) out[key] = value; }
+  return Object.keys(out).length ? out : null;
+}
 function cleanIdea(idea) {
   if (!idea || typeof idea !== 'object' || !text(idea.title, 120)) return null;
-  return { id: text(idea.id, 40) || uid(), title: text(idea.title, 120), notes: longText(idea.notes, 800), source: text(idea.source, 300), createdAt: Number(idea.createdAt) || Date.now() };
+  const draft = cleanDraft(idea.draft);
+  return { id: text(idea.id, 40) || uid(), title: text(idea.title, 120), notes: longText(idea.notes, 800), source: text(idea.source, 300), createdAt: Number(idea.createdAt) || Date.now(), ...(draft ? { draft } : {}) };
 }
 export function normalizeProfile(raw) {
   if (!raw || typeof raw !== 'object') return newProfile();
@@ -184,18 +193,23 @@ export function mergeProfiles(a, b) {
 }
 
 // ---- the funnel
-export function addIdea(profile, { title, notes = '', source = '' }) {
-  const idea = cleanIdea({ title, notes, source, id: uid(), createdAt: Date.now() });
+export function addIdea(profile, { title, notes = '', source = '', draft = null }) {
+  const idea = cleanIdea({ title, notes, source, draft, id: uid(), createdAt: Date.now() });
   if (!idea) return { profile, idea: null };
   return { profile: { ...profile, ideas: [idea, ...profile.ideas] }, idea };
 }
 export const removeIdea = (profile, id) => ({ ...profile, ideas: profile.ideas.filter(idea => idea.id !== id), removed: forget(profile, id) });
 
+// What an idea brings into the Story Bank: its title, its drafted notes if it was spoken, or its quick notes as the "what".
+export function ideaFields(idea) {
+  const draft = idea?.draft || {};
+  return { title: idea?.title || '', what: draft.what || idea?.notes || '', when: draft.when || '', where: draft.where || '', how: draft.how || '', point: draft.point || '', source: idea?.source || '' };
+}
 // Choosing an idea moves it down the funnel into the Story Bank, where it gets its incident notes and its point.
 export function chooseIdea(profile, id, fields = {}) {
   const idea = profile.ideas.find(item => item.id === id);
   if (!idea) return { profile, story: null };
-  const story = cleanStory({ title: idea.title, what: idea.notes, source: idea.source, ...fields, id: uid(), createdAt: Date.now(), updatedAt: Date.now(), reps: [] });
+  const story = cleanStory({ ...ideaFields(idea), ...fields, id: uid(), createdAt: Date.now(), updatedAt: Date.now(), reps: [] });
   if (!story) return { profile, story: null };
   return { profile: { ...profile, ideas: profile.ideas.filter(item => item.id !== id), stories: [story, ...profile.stories], removed: forget(profile, id) }, story };
 }
@@ -319,4 +333,35 @@ export function nextStep(profile) {
 export function pickPrompt(list, avoid, rng = Math.random) {
   const options = list.filter(item => item !== avoid);
   return options[Math.floor(rng() * options.length)] || list[0];
+}
+
+// ---- story of the day: one question for everyone each day, so collecting stories becomes a small daily habit
+export const ALL_PROMPTS = QUESTION_GROUPS.flatMap(group => group.prompts.map(prompt => ({ prompt, group: group.id, icon: group.icon, name: group.name })));
+export const dayNumber = (date = new Date()) => Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000);
+export function storyOfTheDay(date = new Date()) {
+  const day = dayNumber(date);
+  return { ...ALL_PROMPTS[(day * 7 + 3) % ALL_PROMPTS.length], day };
+}
+// Whether today's question has been answered: an idea or a story saved from it today.
+export function answeredToday(profile, date = new Date()) {
+  const { prompt, day } = storyOfTheDay(date);
+  return [...(profile.ideas || []), ...(profile.stories || [])].some(item => item.source === prompt && dayNumber(new Date(item.createdAt)) === day);
+}
+
+// ---- the bank's shelves
+export function daysSince(at, now = Date.now()) { return at ? Math.max(0, dayNumber(new Date(now)) - dayNumber(new Date(at))) : null; }
+export function lastToldText(story, now = Date.now()) {
+  const days = daysSince(story?.reps?.at(-1)?.at, now);
+  return days === null ? 'Not told yet' : days === 0 ? 'Told today' : days === 1 ? 'Told yesterday' : `Told ${days} days ago`;
+}
+// Mastered stories go to the Hall of Fame; the rest sit on the desk, the ones in practice first, then the newest.
+export function bankShelves(profile) {
+  const stories = profile.stories || [];
+  const mastered = stories.filter(story => storyProgress(story).mastered);
+  const desk = stories.filter(story => !storyProgress(story).mastered).sort((a, b) => {
+    const ra = a.reps.at(-1)?.at || 0, rb = b.reps.at(-1)?.at || 0;
+    if (Boolean(ra) !== Boolean(rb)) return ra ? -1 : 1;
+    return (rb || b.createdAt) - (ra || a.createdAt);
+  });
+  return { mastered, desk };
 }

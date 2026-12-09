@@ -142,6 +142,33 @@ export function buildReport(raw, delivery, words = []) {
   };
 }
 
+// ---- quick capture: a student talks about a memory for up to two minutes, and gets back a title and story notes
+const CAPTURE_PARTS = { what: 600, when: 300, where: 300, how: 800, point: 300 };
+export const CAPTURE_SCHEMA = {
+  type: "object", additionalProperties: false,
+  required: ["title", "summary", "what", "when", "where", "how", "point"],
+  properties: {
+    title: { type: "string" }, summary: { type: "string" },
+    what: { type: "string" }, when: { type: "string" }, where: { type: "string" }, how: { type: "string" }, point: { type: "string" }
+  }
+};
+export const CAPTURE_INSTRUCTIONS = [
+  "You help a speaker save a story idea. They just talked freely about a memory, maybe in a rambling way.",
+  "Turn it into short story notes in their own voice (first person, plain words, their own details).",
+  "title: 3 to 7 words that make you want to hear the story, like The night I almost quit. No quotation marks.",
+  "summary: one sentence that says what the story is about.",
+  "what: what happened, the situation in one or two sentences. when: the time, as the speaker said it. where: the place, as the speaker said it.",
+  "how: how it unfolded, the turning moment and how it ended, two to four sentences.",
+  "point: the lesson or message in one sentence. If the speaker said it, use their words. If not, suggest one that clearly follows from what they said.",
+  "Never invent events, names, places or times. If the speaker did not say when or where, return an empty string for it.",
+  "Do not use em dashes or en dashes."
+].join(" ");
+export function cleanCapture(raw) {
+  const out = { title: text(raw?.title, 120).replace(/^["'“]+|["'”]+$/g, ""), summary: text(raw?.summary, 300) };
+  for (const [key, max] of Object.entries(CAPTURE_PARTS)) out[key] = text(raw?.[key], max);
+  return out;
+}
+
 export function cleanStoryFields(fields) {
   return {
     title: text(fields?.title, 120), point: text(fields?.point, 300), focus: text(fields?.focus, 200),
@@ -180,6 +207,27 @@ export function createHandler(getClient, verifyUser = verifyFirebaseUser) {
       const { files, fields } = parseMultipart(buffer, req.headers["content-type"]);
       const audio = files.audio;
       if (!audio?.data?.length) return res.status(400).json({ error: "No recording received" });
+      if (fields.mode === "capture") {
+        const heard = await client.audio.transcriptions.create({
+          file: new File([audio.data], audio.filename || "idea.webm", { type: "audio/webm" }), model: "whisper-1", language: "en"
+        });
+        const transcript = text(heard.text, 4000);
+        if (transcript.split(" ").filter(Boolean).length < 8) return res.status(422).json({ error: "We could not hear enough. Check the microphone and tell it again.", transcript });
+        const { completion, model } = await complete(client, {
+          reasoning_effort: "none",
+          response_format: { type: "json_schema", json_schema: { name: "story_capture", strict: true, schema: CAPTURE_SCHEMA } },
+          messages: [
+            { role: "system", content: CAPTURE_INSTRUCTIONS },
+            { role: "user", content: JSON.stringify({ question: text(fields.source, 300), transcript }) }
+          ]
+        });
+        console.info(`[story-coach] capture written by ${model}`);
+        let raw = null;
+        try { raw = JSON.parse(completion.choices?.[0]?.message?.content || "{}"); } catch { /* not JSON */ }
+        const draft = cleanCapture(raw);
+        if (!draft.title) return res.status(502).json({ error: "We could not turn that into notes. Try again.", transcript });
+        return res.status(200).json({ draft, transcript });
+      }
       const story = cleanStoryFields(fields);
       if (!story.title) return res.status(400).json({ error: "No story chosen" });
       const transcription = await client.audio.transcriptions.create({

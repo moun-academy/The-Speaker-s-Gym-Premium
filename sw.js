@@ -1,5 +1,5 @@
 // Service Worker for The Speaker's Gym
-const CACHE_NAME = 'speakers-gym-v63-story-look';
+const CACHE_NAME = 'speakers-gym-v64-story-capture';
 const ASSETS = [
   '/',
   '/index.html',
