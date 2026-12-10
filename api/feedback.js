@@ -806,8 +806,12 @@ export function normalizeReport(raw, history = [], metrics = null) {
     }
   };
 
-  if ((pointScore ?? 0) < 50 || (clarityScore ?? 0) < 40 || (logicalFlowScore ?? 0) < 35) {
+  if ((pointScore ?? 0) < 35 || (clarityScore ?? 0) < 40 || (logicalFlowScore ?? 0) < 35) {
     applyScoreMaximum(39, "The score is limited to 39 because the speech did not provide a clear, coherent, and relevant answer.");
+  }
+  // A Point that is there but vague is a near miss, not a missing answer: it limits the score to 49, not 39.
+  if ((pointScore ?? 0) >= 35 && (pointScore ?? 0) < 50) {
+    applyScoreMaximum(49, "The score is limited to 49 because the main Point was there but vague. State your answer in one clear sentence.");
   }
   if ((pointScore ?? 0) >= 50 && (reasonScore ?? 0) < 50 && (exampleScore ?? 0) < 50) {
     applyScoreMaximum(49, "The score is limited to 49 because the main Point did not have a meaningful Reason or Example.");
@@ -1002,9 +1006,11 @@ async function generatePerformanceReport({ transcript, promptContext, metrics, h
           "The pitchRange field means Pitch variety: whether the voice moves meaningfully higher and lower.",
           "Pauses measure whether silence is used intentionally to separate ideas.",
           "Variety helps sustain listener engagement. Constant pace, pitch, and volume should score lower than meaningful variation. For pace, a broad intentional contrast between slow and fast delivery should score higher and must not be penalized merely because the measured range is wide.",
-          "Score PREP explicitly as Point, Reason, Example, and Final Point. A missing step scores 0. Do not invent an implied step that is not supported by the transcript.",
-          "Every PREP step must have a numeric score. Use 0 when the transcript does not contain that step, never null.",
-          "A vague, irrelevant, or merely implied PREP step is not meaningful support and must score below 50.",
+          "Score PREP explicitly as Point, Reason, Example, and Final Point. Give partial credit: judge how much of each step the speaker actually delivered, using this scale.",
+          "PREP step scale: 0 only when there is truly nothing that could count as that step. 15 to 34 when the step is only hinted at or implied. 35 to 54 when it is present but vague, thin or only loosely connected. 55 to 74 when it is clear but general. 75 to 89 when it is clear and specific. 90 to 100 when it is specific, vivid and memorable.",
+          "Do not invent a step the transcript does not support, but do credit what is there: a general or hypothetical example is still an Example (score it 35 to 74, not 0); a closing sentence that comes back to the idea is still a Final Point, even if it is not a perfect restatement; a reason given in passing is still a Reason.",
+          "Every PREP step must have a numeric score, never null. A step scored below 50 is not yet meaningful support, so explain in its evidence exactly what was missing.",
+          "Judge each step against the length of the speech (durationSeconds in the measurements). In a speech under about 60 seconds, one short clear sentence is a complete step: a quick closing line is a full Final Point and a one-sentence example is a full Example. Do not expect the depth of a two-minute answer.",
           "Point measures whether the answer states one clear position. Reason measures whether it gives a relevant why. Example measures whether it gives a specific personal or practical example. Final Point measures whether it returns to the main idea or gives a clear takeaway or recommendation.",
           "The PREP score is the average of the four PREP step scores. The verbal structure dimension must use that same PREP score so PREP contributes once to the verbal review and overall score.",
           "For each challenge in the immediately previous report, assess whether it is fixed, improved, still present, or not measurable in this speech.",

@@ -498,6 +498,10 @@
     .performance-prep-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
     .performance-prep-step { background: rgba(15, 23, 42, 0.65); border-radius: 10px; padding: 9px; }
     .performance-prep-step-line { display: flex; justify-content: space-between; gap: 8px; color: #e2e8f0; font-size: 10px; font-weight: 800; }
+    .performance-prep-step.not-said { border: 1px dashed rgba(250, 204, 21, 0.35); }
+    .performance-prep-step.not-said .performance-prep-step-line { flex-wrap: wrap; row-gap: 2px; }
+    .performance-prep-step.not-said .performance-prep-step-line strong { color: #fde68a; font-weight: 700; white-space: nowrap; }
+    .performance-prep-starter { margin-top: 6px; color: #fde68a; font-size: 10.5px; font-weight: 700; line-height: 1.4; }
     .performance-prep-evidence { color: #64748b; font-size: 9px; line-height: 1.4; margin-top: 5px; }
 
     .performance-score-basis { margin-top: 8px; color: #94a3b8; font-size: 12px; line-height: 1.45; }
@@ -5989,7 +5993,7 @@
     // Source update date shown in Settings > About and the app footer.
     // Android version numbers change only when packaging a Play Store release.
     const APP_VERSION = '33';
-    const LAST_UPDATED = 'December 9, 2026';
+    const LAST_UPDATED = 'December 10, 2026';
 
     // State
     let stats = JSON.parse(localStorage.getItem('sgStats')) || {
@@ -6067,7 +6071,7 @@
       if (box && modelBox) {
       box.innerHTML = upgrades.map(item => `
         <div class="retry-upgrade">
-          <div class="retry-upgrade-head"><b>${escapeHtml(item.area || 'Improve')}</b>${Number.isFinite(item.score) ? `<span>${item.score} → 90+</span>` : ''}</div>
+          <div class="retry-upgrade-head"><b>${escapeHtml(item.area || 'Improve')}</b>${Number.isFinite(item.score) ? `<span>${item.score === 0 ? 'Not said' : item.score} → 90+</span>` : ''}</div>
           ${item.youSaid && !/^not said$/i.test(item.youSaid.trim()) ? `<p class="retry-said"><small>You said</small>“${escapeHtml(item.youSaid)}”</p>` : '<p class="retry-said"><small>You said</small><i>Nothing for this part yet.</i></p>'}
           <p class="retry-instead"><small>Say this instead</small>“${escapeHtml(item.sayInstead)}”</p>
           ${item.why ? `<p class="retry-why">${escapeHtml(item.why)}</p>` : ''}
@@ -6448,7 +6452,7 @@
       if (improvements.length) lines.push('', 'WHAT TO IMPROVE', ...improvements.map(item => `- ${item}`));
       if (focus) lines.push('', 'NEXT PRACTICE', focus);
       const upgrades = Array.isArray(report?.scoreUpgrades) ? report.scoreUpgrades.filter(item => item?.sayInstead) : [];
-      if (upgrades.length) lines.push('', 'SAY THIS NEXT TIME', ...upgrades.map(item => `- ${item.area}${Number.isFinite(item.score) ? ` (${item.score})` : ''}: "${item.sayInstead}"`));
+      if (upgrades.length) lines.push('', 'SAY THIS NEXT TIME', ...upgrades.map(item => `- ${item.area}${Number.isFinite(item.score) ? ` (${item.score === 0 ? 'not said' : item.score})` : ''}: "${item.sayInstead}"`));
       if (report?.topScoreVersion) lines.push('', 'YOUR SPEECH, REWRITTEN FOR A TOP SCORE', report.topScoreVersion);
       lines.push('', "For detailed scores and examples, open your report in Speaker's Gym.");
       return lines.join('\n');
@@ -7299,6 +7303,8 @@
     function performancePrepHtml(prep) {
       if (!prep || typeof prep.score !== 'number') return '';
       const labels = { point: 'Point', reason: 'Reason', example: 'Example', finalPoint: 'Final Point' };
+      // A step the speaker did not say at all is shown as "Not said" with a way to start it, not as a bare zero.
+      const starters = { point: 'Start with: “My answer is…”', reason: 'Add: “The main reason is…”', example: 'Add: “For example, one time…”', finalPoint: 'Close with: “That is why…”' };
       const steps = prep.steps || {};
       return `
         <div class="performance-prep">
@@ -7310,9 +7316,11 @@
             ${Object.entries(labels).map(([key, label]) => {
               const step = steps[key] || {};
               const score = typeof step.score === 'number' ? step.score : null;
-              return `<div class="performance-prep-step">
-                <div class="performance-prep-step-line"><span>${label}</span><strong>${score == null ? '--' : score}</strong></div>
+              const notSaid = score === 0;
+              return `<div class="performance-prep-step${notSaid ? ' not-said' : ''}">
+                <div class="performance-prep-step-line"><span>${label}</span><strong>${notSaid ? 'Not said' : score == null ? '--' : score}</strong></div>
                 <div class="performance-prep-evidence">${escapeHtml(step.evidence || 'Not enough evidence.')}</div>
+                ${notSaid ? `<div class="performance-prep-starter">${escapeHtml(starters[key])}</div>` : ''}
               </div>`;
             }).join('')}
           </div>

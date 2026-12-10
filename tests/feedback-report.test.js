@@ -423,3 +423,23 @@ test("the home report is short: numbers and summary first, practice next, the re
   assert.match(html, /function performanceReportHtml\(report, subtitle/, "the Performance Tracker keeps the full report");
   assert.match(html, /Show full transcript/);
 });
+
+test("a vague Point is a near miss: it limits the score to 49, not 39", () => {
+  const raw = setAllScores(completeReport(), 90);
+  raw.prep.steps.point.score = 40;
+  const report = normalizeReport(raw);
+  assert.equal(report.overallScore, 49);
+  assert.match(report.scoreCap.reason, /Point was there but vague/);
+});
+
+test("the coach gives PREP steps partial credit, keeps 0 for steps truly not said, and judges short speeches by their length", async () => {
+  const { readFileSync } = await import("node:fs");
+  const source = readFileSync(new URL("../api/feedback.js", import.meta.url), "utf8");
+  assert.doesNotMatch(source, /A missing step scores 0/);
+  assert.match(source, /0 only when there is truly nothing that could count as that step/);
+  assert.match(source, /a general or hypothetical example is still an Example/);
+  assert.match(source, /durationSeconds/);
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(html, /notSaid \? 'Not said'/);
+  assert.match(html, /Close with: “That is why…”/);
+});
